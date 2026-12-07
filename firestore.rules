@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 인사 관리자: admins/{로그인ID}@byda-hr.local 문서가 있는 계정
+    // 인사 관리자: admins/{로그인ID}@bydasensor.com 문서가 있는 계정
     function isAdmin() {
       return request.auth != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
