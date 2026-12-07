@@ -42,6 +42,7 @@ nav a[hidden]{display:none}
     <a href="#team" data-v="team" hidden>팀원 평가</a>
     <a href="#admin" data-v="admin" hidden>인사 관리</a>
   </nav>
+  <button class="btn ghost sm" data-act="pw" id="pwbtn" hidden>비밀번호 변경</button>
   <button class="btn ghost sm" data-act="logout" id="logout" hidden>로그아웃</button>
 </div></header>
 
@@ -92,7 +93,7 @@ main{padding:clamp(20px,3vw,40px) 0 64px}
 .sc .n{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.sc .l{font-size:13px;opacity:.75;white-space:nowrap}
 .sc .ref{position:absolute;bottom:3px;right:4px;font-style:normal;font-size:10.5px;color:var(--acc2);font-weight:600}
 .sc button[aria-checked=true] .ref{color:var(--acc)}
-textarea,input[type=text],input[type=number],input[type=date],input[type=search],select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+textarea,input[type=text],input[type=password],input[type=number],input[type=date],input[type=search],select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
 textarea{resize:vertical;min-height:96px;line-height:1.5}
 .cm{margin-top:8px;min-height:44px;height:44px}
 .fld{margin-top:18px}.fld label{display:block;font-weight:500;margin-bottom:6px}
@@ -170,7 +171,9 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 <script>
 // Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)에서 복사해 넣으세요. 공개되어도 되는 값입니다(보안은 firestore.rules가 담당).
 const FB_CONFIG={apiKey:'AIzaSyDm88vpKsavzt7tzMPz3iWTvXN6OTgFLyY',authDomain:'hr-byda.firebaseapp.com',projectId:'hr-byda',appId:'1:376110376548:web:da89201779af0ca45ae171'};
-const DOMAIN='bydasensor.com';
+// 로그인 ID를 Firebase가 요구하는 이메일 형식으로 바꿀 때 붙이는 내부용 도메인 (메일은 보내지 않음)
+const ID_DOMAIN='byda-hr.local';
+const toEmail=id=>String(id).trim().toLowerCase()+'@'+ID_DOMAIN;
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
@@ -240,9 +243,28 @@ function vTeam(){const ms=roster().filter(r=>r.leader===me);
  <div class="panel">${itemsHtml('lead',d,lock,se?.submitted?se.scores:null)}${area('lead','strength','강점',d.strength,lock,'이 팀원이 올해 잘한 점')}${area('lead','improve','보완점',d.improve,lock,'성장을 위해 보완이 필요한 점')}${area('lead','comment','종합 의견 *',d.comment,lock,'평가 등급의 근거가 되는 종합 의견')}</div>
  ${lock?'':`<div class="bar"><span class="st">${dLead[sel]?'저장하지 않은 변경 사항이 있습니다':saved?'임시저장됨':'아직 저장하지 않았습니다'}</span><button class="btn ghost" data-act="saveLead" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitLead" ${busy?'disabled':''}>제출하기</button></div>`}</div></div>`}
 
-function vAdmin(){const tabs=[['prog','진행 현황'],['roster','대상자 관리'],['cfg','평가 설정']];
+function vAdmin(){const tabs=[['prog','진행 현황'],['acct','계정 관리'],['roster','대상자 관리'],['cfg','평가 설정']];
  const head=`<div class="sub">${tabs.map(([k,l])=>`<button data-act="atab" data-k="${k}" aria-pressed="${aTab===k}">${l}</button>`).join('')}</div>`;
- return head+(aTab==='prog'?aProg():aTab==='roster'?aRoster():aCfg())}
+ return head+(aTab==='prog'?aProg():aTab==='acct'?aAcct():aTab==='roster'?aRoster():aCfg())}
+let af={name:'',id:'',pw:''};
+function aAcct(){const us=(allUsers||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+ return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>계정 만들기</h2></div><div class="form">
+ <div><label for="a-name">이름</label><input id="a-name" type="text" data-af="name" value="${esc(af.name)}" required></div>
+ <div><label for="a-id">로그인 ID</label><input id="a-id" type="text" data-af="id" value="${esc(af.id)}" autocapitalize="off" autocomplete="off" placeholder="예: hong.gd" required></div>
+ <div><label for="a-pw">초기 비밀번호</label><input id="a-pw" type="text" data-af="pw" value="${esc(af.pw)}" autocomplete="off" placeholder="8자 이상" required></div>
+ <div><button class="btn" ${busy?'disabled':''}>계정 만들기</button></div></div>
+ <p class="note">ID는 영문 소문자·숫자·. _ - 로 2~30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
+ <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td>${u.id===me?'':`<button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
+ <p class="note">비밀번호를 잊은 직원은 계정을 사용 중지한 뒤 새 ID로 다시 만들어 주세요.</p></div>`}
+async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.trim(),pw=af.pw;
+ if(!/^[a-z0-9._-]{2,30}$/.test(id))return toast('ID는 영문 소문자, 숫자, . _ - 로 2~30자여야 합니다.');
+ if(!name)return toast('이름을 입력해 주세요.');if(pw.length<8)return toast('초기 비밀번호는 8자 이상이어야 합니다.');
+ busy=true;render();
+ // 별도 앱 인스턴스로 만들어야 관리자 로그인이 새 계정으로 바뀌지 않는다
+ const sec=firebase.apps.find(x=>x.name==='acct')||firebase.initializeApp(FB_CONFIG,'acct');
+ try{const c=await sec.auth().createUserWithEmailAndPassword(toEmail(id),pw);await db.doc('users/'+c.user.uid).set({name,loginId:id});await sec.auth().signOut();af={name:'',id:'',pw:''};toast(`${name} 님 계정을 만들었습니다. (ID: ${id})`)}
+ catch(er){toast(er.code==='auth/email-already-in-use'?'이미 있는 ID입니다.':er.code==='auth/weak-password'?'비밀번호가 너무 약합니다.':errMsg(er))}
+ busy=false;render()}
 function rows(){return roster().map(r=>{const s=allSelf[r.id],l=leadOf(r.id),c=l?calc(l.scores):null;const calcG=l?.submitted?gradeOf(c.t):'';return{r,s,l,score:l?.submitted?c.t:null,calcG,fin:finals[r.id]?.g||''}})}
 function aProg(){const R=rows(),n=R.length;if(!n)return empty('등록된 평가 대상자가 없습니다','대상자 관리에서 임직원을 추가해 주세요.');
  const sN=R.filter(x=>x.s?.submitted).length,lN=R.filter(x=>x.l?.submitted).length;
@@ -318,8 +340,9 @@ function detail(id){const r=roster().find(x=>x.id===id),s=allSelf[id],l=leadOf(i
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act],[data-v][data-item]');if(!b)return;
  if(b.dataset.item&&!b.disabled){const d=draft(b.dataset.ctx);d.scores=d.scores||{};d.scores[b.dataset.item]=+b.dataset.v;render();return}
  const a=b.dataset.act,id=b.dataset.id;
- if(a==='login'){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({hd:DOMAIN,prompt:'select_account'});try{await firebase.auth().signInWithPopup(p)}catch(er){if(er.code!=='auth/popup-closed-by-user')loginView('로그인하지 못했습니다: '+er.code)}}
- else if(a==='logout'){await firebase.auth().signOut();location.reload()}
+ if(a==='logout'){await firebase.auth().signOut();location.reload()}
+ else if(a==='pw'){$('#mbody').innerHTML=`<form id="pwForm"><h2 style="font-size:22px">비밀번호 변경</h2><div class="fld"><label for="np1">새 비밀번호 (8자 이상)</label><input id="np1" type="password" autocomplete="new-password" required></div><div class="fld"><label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn">변경</button></div></form>`;$('#modal').hidden=false;$('#np1').focus()}
+ else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`${esc(u.name)} 님은 로그인해도 평가 화면에 들어올 수 없게 됩니다. 작성된 평가는 지워지지 않습니다.`,'사용 중지',go):go()}
  else if(a==='saveSelf')saveSelf(false);else if(a==='submitSelf')saveSelf(true);
  else if(a==='saveLead')saveLead(false);else if(a==='submitLead')saveLead(true);
  else if(a==='pick'){sel=id;render();window.scrollTo({top:0})}
@@ -352,6 +375,7 @@ document.addEventListener('input',async e=>{const t=e.target;
  else if(t.dataset.rf==='pos')rf.pos=t.value;
  else if(t.dataset.it&&!t.dataset.it.endsWith(':w')&&!t.dataset.it.endsWith(':cat')){const[i,f]=t.dataset.it.split(':');cfgD.items[+i][f]=t.value}
  else if(t.dataset.c)cfgD[t.dataset.c]=t.value;
+ else if(t.dataset.af)af[t.dataset.af]=t.value;
  else if(t.dataset.search){const k=t.dataset.search,box=document.getElementById('hits-'+k);if(!user||!box)return;const hs=await user.search(t.value);box.innerHTML='';for(const h of hs){const bt=document.createElement('button');bt.type='button';bt.dataset.act='hit';bt.dataset.k=k;bt.dataset.id=h.id;bt.textContent=h.name;box.append(bt)}}
 });
 document.addEventListener('focusin',async e=>{const t=e.target;if(t.dataset?.search&&user&&!t.value){const hs=await user.search('');const box=document.getElementById('hits-'+t.dataset.search);if(!box||t.value)return;box.innerHTML='';for(const h of hs){const bt=document.createElement('button');bt.type='button';bt.dataset.act='hit';bt.dataset.k=t.dataset.search;bt.dataset.id=h.id;bt.textContent=h.name;box.append(bt)}}});
@@ -362,29 +386,38 @@ window.addEventListener('hashchange',route);
 window.addEventListener('beforeunload',e=>{if(dSelf||Object.keys(dLead).length){e.preventDefault();e.returnValue=''}});
 
 function subMembers(){if(admin)return;roster().filter(r=>r.leader===me).forEach(m=>{if(memSubs[m.id])return;memSubs[m.id]=db.doc('self/'+m.id).onSnapshot(s=>{allSelf[m.id]=s.exists?s.data():null;render()},()=>{})})}
-const fail=e=>{if(e?.code==='permission-denied')$('#app').innerHTML=empty('평가 데이터에 접근할 수 없습니다','회사 계정으로 다시 로그인해 주세요.')};
+const fail=e=>{if(e?.code==='permission-denied')$('#app').innerHTML=empty('평가 데이터에 접근할 수 없습니다','다시 로그인해 주세요.')};
 
-function loginView(msg){$('#app').innerHTML=`<div class="panel empty"><h2>BYDA 임직원 로그인</h2><p>회사 Google 계정(@${DOMAIN})으로 로그인해 주세요.</p>${msg?`<p class="note">${esc(msg)}</p>`:''}<p style="margin-top:18px"><button class="btn" data-act="login">Google 계정으로 로그인</button></p></div>`}
+let loginMsg='';
+function loginView(msg){$('#app').innerHTML=`<form class="panel" id="loginForm" style="max-width:420px;margin:40px auto"><h2 style="font-size:24px">BYDA 임직원 로그인</h2><p class="note" style="margin:6px 0 4px">경영관리팀에서 받은 ID와 비밀번호를 입력해 주세요.</p><div class="fld"><label for="lid">ID</label><input id="lid" type="text" autocomplete="username" autocapitalize="off" required></div><div class="fld"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password" required></div>${msg?`<p class="note" role="alert" style="color:var(--acc2)">${esc(msg)}</p>`:''}<p style="margin:18px 0 0"><button class="btn" style="width:100%">로그인</button></p></form>`;$('#lid').focus()}
+async function doLogin(){const id=$('#lid').value.trim().toLowerCase(),pw=$('#lpw').value;if(!id||!pw)return;
+ $('#loginForm button').disabled=true;
+ try{await firebase.auth().signInWithEmailAndPassword(toEmail(id),pw)}
+ catch(er){loginView(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email','auth/invalid-login-credentials'].includes(er.code)?'ID 또는 비밀번호가 맞지 않습니다.':er.code==='auth/too-many-requests'?'시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.':'로그인하지 못했습니다: '+er.code)}}
+async function changePw(){const p=$('#np1').value,q=$('#np2').value;if(p.length<8)return toast('비밀번호는 8자 이상이어야 합니다.');if(p!==q)return toast('두 비밀번호가 다릅니다.');
+ try{await firebase.auth().currentUser.updatePassword(p);closeModal();toast('비밀번호를 바꿨습니다.')}catch(er){toast(er.code==='auth/requires-recent-login'?'로그아웃 후 다시 로그인한 다음 바꿔 주세요.':'바꾸지 못했습니다: '+er.code)}}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;if(f==='loginForm')doLogin();else if(f==='acctForm')createAcct();else if(f==='pwForm')changePw()});
 
-// 사용자 디렉터리: 한 번이라도 로그인한 임직원이 users/{uid}에 등록된다.
+// 사용자 디렉터리: 관리자가 만든 계정이 users/{uid}에 {name, loginId, disabled?}로 저장된다.
 let allUsers=null;
 function makeUser(){return{
  profiles:async ids=>Object.fromEntries((await Promise.all(ids.map(i=>db.doc('users/'+i).get()))).filter(s=>s.exists).map(s=>[s.id,s.data()])),
- // shortcut: 전체 사용자 목록을 한 번 받아 브라우저에서 거른다 — 임직원이 수백 명을 넘으면 서버 쿼리로 바꿀 것
- search:async q=>{if(!allUsers)allUsers=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));q=String(q||'').trim().toLowerCase();return allUsers.filter(x=>!q||String(x.name).toLowerCase().includes(q)||String(x.email).includes(q)).slice(0,10)}}}
+ // shortcut: 전체 사용자 목록을 브라우저에서 거른다 — 임직원이 수백 명을 넘으면 서버 쿼리로 바꿀 것
+ search:async q=>{if(!allUsers)allUsers=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));q=String(q||'').trim().toLowerCase();return allUsers.filter(x=>!x.disabled&&(!q||String(x.name).toLowerCase().includes(q)||String(x.loginId).includes(q))).slice(0,10)}}}
 
 if(FB_CONFIG.apiKey.startsWith('YOUR_'))$('#app').innerHTML=empty('Firebase 설정이 필요합니다','index.html의 FB_CONFIG에 Firebase 웹 앱 설정값을 넣어 주세요. (README.md 참고)');
-else{firebase.initializeApp(FB_CONFIG);let started=false;
+else{firebase.initializeApp(FB_CONFIG);var started=false;
  firebase.auth().onAuthStateChanged(async u=>{
-  if(!u)return loginView();
-  if(!u.emailVerified||!u.email?.toLowerCase().endsWith('@'+DOMAIN)){await firebase.auth().signOut();return loginView(`BYDA 회사 계정(@${DOMAIN})만 사용할 수 있습니다.`)}
+  if(!u){loginView(loginMsg);loginMsg='';return}
   if(started)return;started=true;start(u).catch(e=>{$('#app').innerHTML=empty('평가 데이터를 불러오지 못했습니다',esc(e?.code||e?.message||''))})})}
 
 async function start(u){
- db=firebase.firestore();user=makeUser();me=u.uid;
- $('#logout').hidden=false;$('#logout').title=u.email;
- await db.doc('users/'+me).set({name:u.displayName||u.email,email:u.email.toLowerCase()});
- admin=(await db.doc('admins/'+u.email.toLowerCase()).get()).exists;
+ db=firebase.firestore();user=makeUser();me=u.uid;const email=u.email.toLowerCase();
+ admin=(await db.doc('admins/'+email).get()).exists;
+ let prof=null;try{const s=await db.doc('users/'+me).get();prof=s.exists?s.data():null}catch{}
+ if(!admin&&(!prof||prof.disabled)){started=false;db=null;loginMsg='사용이 중지되었거나 등록되지 않은 계정입니다. 경영관리팀에 문의해 주세요.';return firebase.auth().signOut()}
+ if(admin&&!prof)await db.doc('users/'+me).set({name:'관리자',loginId:email.split('@')[0]});
+ $('#logout').hidden=$('#pwbtn').hidden=false;$('#logout').title=email.split('@')[0];
  const timer=setTimeout(()=>{if(!cfgOk){const n=$('#bootNote');if(n)n.textContent='데이터 서버에 아직 연결되지 않았습니다. 네트워크 상태를 확인해 주세요.'}},10000);
  route();
  db.doc('config/main').onSnapshot(s=>{clearTimeout(timer);cfg=s.exists?s.data():null;cfgOk=true;if(cfg)subMembers();render()},e=>{clearTimeout(timer);cfgOk=true;fail(e);render()});
@@ -395,6 +428,7 @@ async function start(u){
   db.collection('self').onSnapshot(q=>{allSelf={};q.docs.forEach(d=>allSelf[d.id]=d.data());render()},fail);
   db.collection('leader').onSnapshot(q=>{allLead={};q.docs.forEach(d=>allLead[d.id]=d.data());render()},fail);
   db.doc('final/grades').onSnapshot(s=>{finals=s.exists?(s.data().grades||{}):{};render()},fail);
+  db.collection('users').onSnapshot(q=>{allUsers=q.docs.map(d=>({id:d.id,...d.data()}));q.docs.forEach(d=>names[d.id]=d.data());render()},fail);
  }
 }
 }
