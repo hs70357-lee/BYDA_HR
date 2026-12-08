@@ -4,46 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BYDA 인사평가</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 차분하고 정확한 사내 업무 도구 — 판정이 아니라 기록
-   LAYOUT: 상단 탭(안내 · 자기평가 · 평가하기 · 인사 관리) → 엑셀 평가서와 같은 Ⅰ~Ⅵ 구획 */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9ba0a8);--line:light-dark(#cdd0d4,#30333a);--acc:#ff4f00;--acc2:light-dark(#b83a00,#ff8a4f);--soft:light-dark(#dfe1e4,#25282d);--cream:light-dark(#fff8e6,#2a261c);--ok:light-dark(#1f6b45,#6fcf9b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   LAYOUT: 바이다 홈페이지(bydasensor.com)처럼 네이비 헤더 · 히어로 띠 → 흰 카드 본문(Ⅰ~Ⅵ 구획) → 네이비 푸터
+   BRAND: 블루 #005bab · 오렌지 #e85400 · 네이비 #022241, 본문 Pretendard, 영문 표제 Lexend (홈페이지의 Neulis Sans는 도메인 전용 폰트라 대체) */
+:root{color-scheme:light;--bg:#f2f5f9;--panel:#fff;--ink:#14181d;--mute:#5d6875;--line:#dbe1e8;--blue:#005bab;--blue2:#00498a;--navy:#022241;--acc:#e85400;--acc2:#c24600;--soft:#eaf1f8;--cream:#fbfcfe;--ok:#1d7448;--sky:#a5b8cb}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance;font-weight:600}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-x:clip}
+h1,h2,h3{line-height:1.25;margin:0;text-wrap:balance;font-weight:700;letter-spacing:-.02em}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.top{border-bottom:1px solid var(--line);background:var(--panel)}
-.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px}
-.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto;flex-wrap:wrap}
-.brand b{font-size:19px;letter-spacing:-.01em}.brand span{color:var(--mute);font-size:14px}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{padding:10px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
-nav a[aria-current=page]{color:var(--ink);background:var(--soft);box-shadow:inset 0 -2px 0 var(--acc)}
+.top{background:var(--navy);color:#fff;border-bottom:1px solid rgb(255 255 255/.1);position:sticky;top:0;z-index:10}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;min-height:72px}
+.brand{display:flex;align-items:center;gap:14px;margin-right:auto;color:#fff;text-decoration:none}
+.logo{display:block;width:auto;height:22px}
+.brand b{font-size:16px;font-weight:600;padding-left:14px;border-left:1px solid rgb(255 255 255/.3);line-height:1.2}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{padding:10px 16px;color:rgb(255 255 255/.72);text-decoration:none;font-weight:600;font-size:16.5px;min-height:44px;display:inline-flex;align-items:center;position:relative}
+nav a:hover{color:#fff}
+nav a[aria-current=page]{color:#fff}
+nav a[aria-current=page]::after{content:"";position:absolute;left:16px;right:16px;bottom:2px;height:2px;background:var(--acc)}
+.top .btn.ghost{color:#fff;border-color:rgb(255 255 255/.3)}.top .btn.ghost:hover:not(:disabled){background:rgb(255 255 255/.08);border-color:#fff}
+.hero{background:radial-gradient(ellipse 60% 120% at 82% 40%,#0b63c4 0,#06417f 32%,transparent 70%),linear-gradient(180deg,var(--navy),#032a52);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 82% 40%,transparent 0 46px,rgb(255 255 255/.07) 46px 47px);-webkit-mask:linear-gradient(90deg,transparent 30%,#000 75%);mask:linear-gradient(90deg,transparent 30%,#000 75%)}
+.hero .wrap{position:relative;padding-block:clamp(28px,4.5vw,56px)}
+.hero .eye{font-family:Lexend,sans-serif;font-size:14px;color:var(--sky);letter-spacing:.02em}
+.hero h1{font-family:Lexend,"Pretendard Variable",sans-serif;font-weight:500;font-size:clamp(32px,4.6vw,52px);letter-spacing:-.02em;margin:6px 0 10px}
+.hero p{margin:0;color:var(--sky);font-size:15.5px}
+.hero[hidden]{display:none}
+footer.foot{background:var(--navy);color:var(--sky);font-size:13.5px}
+footer.foot .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding-block:22px}
+footer.foot .logo{height:16px;color:#fff;margin-right:auto}
+body.auth main{background:radial-gradient(ellipse 55% 90% at 78% 45%,#0b63c4 0,#06417f 35%,transparent 72%),linear-gradient(180deg,var(--navy),#032a52);min-height:calc(100vh - 72px);display:flex;align-items:center}
+body.auth main .wrap{width:100%}
+.authin{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,420px);gap:40px;align-items:center}
+@media(max-width:860px){.authin{grid-template-columns:minmax(0,1fr)}.authin .tag-l{display:none}}
+.authin h1{font-family:Lexend,sans-serif;font-weight:500;color:#fff;font-size:clamp(40px,5.6vw,68px);line-height:1.08;letter-spacing:-.02em}
+.authin .tag-l p{color:var(--sky);margin:18px 0 0;font-size:17px}.authin .tag-l p b{color:#fff}
 nav a[hidden]{display:none}
 
-main{padding:clamp(20px,3vw,40px) 0 64px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px)}
+main{padding:clamp(20px,3vw,40px) 0 72px;min-height:60vh}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgb(2 34 65/.05);padding:clamp(16px,2.4vw,28px)}
 .panel+.panel,.panel+.sec,.sec+.sec,.sec+.panel{margin-top:16px}
 .lab{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
-.nm{font-size:clamp(26px,3.4vw,34px);margin:4px 0 12px}
+.nm{font-size:clamp(26px,3.4vw,34px);margin:4px 0 12px;color:var(--navy)}
 .meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 20px;margin:0}
 .meta div{border-top:1px solid var(--line);padding-top:6px}.meta dt{font-size:13px;color:var(--mute)}.meta dd{margin:0;font-weight:500}
-.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px)}
-.sec>h2{font-size:21px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.sec>h2 .rn{color:var(--acc2);font-variant-numeric:tabular-nums}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.4vw,28px)}
+.sec>h2{font-size:21px;color:var(--navy);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec>h2 .rn{color:var(--acc);font-family:Lexend,sans-serif;font-weight:500}
 .sec>h2 small{font-size:14px;color:var(--mute);font-weight:500}
-.hint{margin:8px 0 14px;padding:10px 14px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
+.hint{margin:8px 0 14px;padding:10px 14px;border-left:3px solid var(--blue);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
 .hint b{font-weight:600}
 details.ex{margin:0 0 14px;font-size:14px}
-details.ex summary{cursor:pointer;color:var(--acc2);font-weight:500;min-height:32px;display:flex;align-items:center}
+details.ex summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:32px;display:flex;align-items:center}
 .exg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px}
 .exg>div{padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
 .exg .bad{border-color:color-mix(in srgb,var(--acc2) 50%,var(--line))}.exg .good{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
@@ -68,8 +89,10 @@ td.c,th.c{text-align:center}
 .ro p{margin:0;white-space:pre-wrap}
 .ro td{font-size:15px}
 
-.btn{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn{min-height:44px;padding:0 20px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){background:var(--blue2);border-color:var(--blue2)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover:not(:disabled){background:var(--soft);border-color:var(--blue)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
 .btn:disabled{opacity:.45;cursor:default}
 .bar{position:sticky;bottom:0;margin-top:20px;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;z-index:2}
@@ -88,28 +111,28 @@ td.c,th.c{text-align:center}
 .ck li.on::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--panel)}
 .ck li.on{color:var(--mute)}
 .mini{font-size:13px}.mini td,.mini th{padding:5px 6px}
-.big{font-size:clamp(34px,5vw,46px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
+.big{font-family:Lexend,sans-serif;color:var(--navy);font-size:clamp(34px,5vw,46px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
 
 .team{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:900px){.team{grid-template-columns:minmax(0,1fr)}}
 .mlist{display:flex;flex-direction:column;gap:6px}
 .mlist button{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;cursor:pointer;min-height:44px}
-.mlist button[aria-current=true]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--acc)}
+.mlist button[aria-current=true]{border-color:var(--blue);box-shadow:inset 3px 0 0 var(--acc);background:#f6f9fd}
 .mlist b{display:block}.mlist small{color:var(--mute);font-size:13px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .chip{font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 
 .sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
 .sub button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
-.sub button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sub button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2fr);gap:12px;margin-bottom:16px}
 @media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .dist{grid-column:1/-1}}
-.stat .v{font-size:clamp(26px,3.6vw,36px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat .v{font-family:Lexend,sans-serif;color:var(--navy);font-size:clamp(26px,3.6vw,36px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat .v small{font-size:15px;color:var(--mute)}
-.mtr{height:6px;background:var(--soft);border-radius:3px;margin-top:10px;overflow:hidden}.mtr i{display:block;height:100%;background:var(--acc)}
+.mtr{height:6px;background:var(--soft);border-radius:3px;margin-top:10px;overflow:hidden}.mtr i{display:block;height:100%;background:var(--blue)}
 .dr{display:grid;grid-template-columns:64px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13.5px;margin-top:6px}
-.dr .b{position:relative;height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.dr .b i{display:block;height:100%;background:var(--ink)}
+.dr .b{position:relative;height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.dr .b i{display:block;height:100%;background:var(--navy)}
 .dr .b em{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
 .dr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 td select{min-height:36px;padding:4px 8px;width:auto}
@@ -123,24 +146,24 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 .hits:empty{display:none}
 .hits button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:6px;cursor:pointer;min-height:40px}
 .hits button:hover{background:var(--soft)}
-.picked{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 6px 0 12px;border:1px solid var(--ink);border-radius:8px}
+.picked{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 6px 0 12px;border:1px solid var(--blue);background:var(--soft);border-radius:8px}
 .picked button{border:0;background:none;cursor:pointer;color:var(--mute);min-height:36px;padding:0 8px}
 .modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
 .modal[hidden]{display:none}
 .modal>.panel{width:min(1000px,100%)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;z-index:30;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;z-index:30;max-width:90vw}
 .toast[hidden]{display:none}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:10px;padding:14px}
 .card h3{font-size:17px;margin-bottom:4px}
-.tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--soft);font-weight:600}
+.tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--blue);font-weight:600}
 .warn{color:var(--acc2);font-weight:600}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><b>BYDA 인사평가</b><span id="cycle"></span></div>
+  <a class="brand" href="#self"><svg class="logo" xmlns="http://www.w3.org/2000/svg" height="24" role="img" aria-label="BYDA" viewBox="0 0 174.99 30"> <g transform="translate(0)"> <path d="M7.96,48.18a35.5,35.5,0,0,0,3.96-1.14,22.26,22.26,0,0,0-3.25-1.70A33.25,33.25,0,0,1,0,46.48a19.34,19.34,0,0,1,7.96,1.7" transform="translate(0 -24.55)" fill="currentColor"/> <path d="M38.91,34.45q1.10.8,2.14,1.71,1.22-.819,2.37-1.74-.985-.894-2.04-1.70-1.2.92-2.47,1.73" transform="translate(-21.07 -17.71)" fill="currentColor"/> <path d="M29.22,42.8q1.45-.658,2.83-1.43a27.96,27.96,0,0,0-2.30-1.70,33.21,33.21,0,0,1-3.15,1.44A24.8,24.8,0,0,1,29.22,42.8" transform="translate(-14.40 -21.47)" fill="currentColor"/> <path d="M26.90,27.52a29.98,29.98,0,0,1,2.82,1.44,30.16,30.16,0,0,0,2.67-1.73q-1.21-.772-2.49-1.44a27.93,27.93,0,0,1-3.01,1.73" transform="translate(-14.57 -13.96)" fill="currentColor"/> <path d="M38.51,11.02q1.19.674,2.33,1.43.784-.685,1.52-1.42A30.48,30.48,0,0,0,48.09,3.11a7.35,7.35,0,0,0-2.2-1.44,28.01,28.01,0,0,1-7.38,9.34" transform="translate(-20.85 -0.90)" fill="currentColor"/> <path d="M0,34.16a24.96,24.96,0,0,1,8.36,1.43,30.06,30.06,0,0,0,3.97-1.43,27.68,27.68,0,0,0-3.47-1.44A27.72,27.72,0,0,1,0,34.16" transform="translate(0 -17.71)" fill="currentColor"/> <path d="M33.31,0a22.52,22.52,0,0,1-7.3,7.51q1.03.365,2.05.795.42.18.84.372a25.27,25.27,0,0,0,2.81-2.42A25.01,25.01,0,0,0,36.25.061C35.85.022,35.42,0,34.97,0Z" transform="translate(-14.08)" fill="currentColor"/> <path d="M0,21.85a30.56,30.56,0,0,1,8.36,1.15,24.68,24.68,0,0,0,3.83-1.74A33.08,33.08,0,0,0,8.66,20.1,22.22,22.22,0,0,1,0,21.85" transform="translate(0 -10.88)" fill="currentColor"/> <path d="M0,5.48a35.97,35.97,0,0,1,7.96.884A19.58,19.58,0,0,0,15.77,0H12.43A16.83,16.83,0,0,1,0,5.48" fill="currentColor"/> <path d="M19.98,31.4q-1.03-.908-2.14-1.71a30.16,30.16,0,0,0-2.67-1.73,30.15,30.15,0,0,0-2.82-1.44,30.06,30.06,0,0,0-3.97-1.43A30.56,30.56,0,0,0,0,23.91V26.5a27.72,27.72,0,0,1,8.86,1.44,27.65,27.65,0,0,1,3.47,1.44,27.81,27.81,0,0,1,3.01,1.73,27.96,27.96,0,0,1,2.30,1.70,28.01,28.01,0,0,1,7.33,9.24,8.53,8.53,0,0,0,2.24-1.34,30.48,30.48,0,0,0-5.71-7.91q-.743-.743-1.52-1.42" transform="translate(0 -12.95)" fill="currentColor"/> <path d="M14.82,40.75a24.8,24.8,0,0,0-2.63-1.70A24.61,24.61,0,0,0,8.36,37.3,24.96,24.96,0,0,0,0,35.87v2.58a22.23,22.23,0,0,1,8.66,1.74,22.33,22.33,0,0,1,3.25,1.70,22.52,22.52,0,0,1,7.3,7.51h1.66a9.94,9.94,0,0,0,1.25-.108,25.02,25.02,0,0,0-4.50-6.14,25.27,25.27,0,0,0-2.81-2.42" transform="translate(0 -19.42)" fill="currentColor"/> <path d="M7.96,49.53A19.35,19.35,0,0,0,0,47.83v2.58A16.83,16.83,0,0,1,12.43,55.9H15.77a19.58,19.58,0,0,0-7.80-6.36" transform="translate(0 -25.90)" fill="currentColor"/> <path d="M0,62.37H8.1A13.9,13.9,0,0,0,0,59.78Z" transform="translate(0 -32.37)" fill="currentColor"/> <path d="M0,2.58A13.9,13.9,0,0,0,8.1,0H0Z" fill="currentColor"/> <path d="M25.39,22.47c-.342-.342-.69-.673-1.04-1q-.966-.893-1.98-1.70-1.15-.92-2.37-1.74-1.13-.763-2.33-1.43-1.38-.779-2.83-1.43c-.281-.127-.563-.252-.847-.372q-1.01-.43-2.05-.795a35.52,35.52,0,0,0-3.96-1.14A35.98,35.98,0,0,0,0,11.95v2.58a33.24,33.24,0,0,1,8.66,1.14,33.08,33.08,0,0,1,3.52,1.16,33.2,33.2,0,0,1,3.15,1.44q1.28.66,2.49,1.44,1.27.814,2.47,1.73,1.05.814,2.04,1.70A33.54,33.54,0,0,1,29.12,31.7a8.51,8.51,0,0,0,.63-3.36V27.76a36.03,36.03,0,0,0-4.36-5.28" transform="translate(0 -6.47)" fill="currentColor"/> <path d="M55.46,10.71a33.55,33.55,0,0,1-6.69,8.38q1.02.815,1.98,1.70.53-.489,1.04-1a36.00,36.00,0,0,0,4.36-5.28v-.583a9.40,9.40,0,0,0-.707-3.22" transform="translate(-26.41 -5.80)" fill="currentColor"/> <path d="M167.96,21.82,155.20,5.64h8.52l7.76,10.14,7.76-10.14h8.52L175.02,21.82v8.64h-7.06Z" transform="translate(-84.05 -3.05)" fill="currentColor"/> <path d="M319.3,5.64H328.5l12.65,24.82H333.3l-2.2-4.39H316.79l-2.06,4.39h-7.88Zm.127,15.08h9.03l-4.58-9.32Z" transform="translate(-166.16 -3.05)" fill="currentColor"/> <path d="M234.27,5.64h21.30c7.06,0,9.54,2.5,9.54,8.63v7.54c0,6.13-2.48,8.64-9.54,8.64H234.27Zm7.06,18.44h12.53c3.02,0,4.2-.925,4.2-4.45v-3.36c0-3.53-1.17-4.45-4.2-4.45H241.33Z" transform="translate(-126.86 -3.05)" fill="currentColor"/> <path d="M88.01,5.64h20.32c5.62,0,8.36,1.64,8.36,6.51,0,4.25-1.43,5.07-3.4,5.69v.1c3.08.412,4.23,2.19,4.23,5.93,0,5.45-2.99,6.58-7.03,6.58H88.01Zm7.06,9.83h12.5c1.3,0,2.06-.515,2.06-1.92,0-1.43-.764-1.95-2.06-1.95h-12.5Zm0,9.01h12.66c1.52,0,2.54-.378,2.54-1.81,0-1.67-1.01-2.05-2.54-2.05H95.07Z" transform="translate(-47.66 -3.05)" fill="currentColor"/> </g> </svg><b>인사평가</b></a>
   <nav aria-label="화면">
     <a href="#guide" data-v="guide" hidden>안내</a>
     <a href="#self" data-v="self" hidden>내 자기평가</a>
@@ -150,9 +173,11 @@ td select{min-height:36px;padding:4px 8px;width:auto}
   <button class="btn ghost sm" data-act="pw" id="pwbtn" hidden>비밀번호 변경</button>
   <button class="btn ghost sm" data-act="logout" id="logout" hidden>로그아웃</button>
 </div></header>
+<section class="hero" id="hero" hidden><div class="wrap"><div class="eye" id="heroEye"></div><h1 id="heroT"></h1><p id="cycle"></p></div></section>
 <main><div class="wrap" id="app">
   <div class="panel" id="boot"><h2 style="font-size:22px">불러오는 중입니다</h2><p class="note" id="bootNote">잠시만 기다려 주세요.</p></div>
 </div></main>
+<footer class="foot"><div class="wrap"><svg class="logo" xmlns="http://www.w3.org/2000/svg" height="24" aria-hidden="true" viewBox="0 0 174.99 30"> <g transform="translate(0)"> <path d="M7.96,48.18a35.5,35.5,0,0,0,3.96-1.14,22.26,22.26,0,0,0-3.25-1.70A33.25,33.25,0,0,1,0,46.48a19.34,19.34,0,0,1,7.96,1.7" transform="translate(0 -24.55)" fill="currentColor"/> <path d="M38.91,34.45q1.10.8,2.14,1.71,1.22-.819,2.37-1.74-.985-.894-2.04-1.70-1.2.92-2.47,1.73" transform="translate(-21.07 -17.71)" fill="currentColor"/> <path d="M29.22,42.8q1.45-.658,2.83-1.43a27.96,27.96,0,0,0-2.30-1.70,33.21,33.21,0,0,1-3.15,1.44A24.8,24.8,0,0,1,29.22,42.8" transform="translate(-14.40 -21.47)" fill="currentColor"/> <path d="M26.90,27.52a29.98,29.98,0,0,1,2.82,1.44,30.16,30.16,0,0,0,2.67-1.73q-1.21-.772-2.49-1.44a27.93,27.93,0,0,1-3.01,1.73" transform="translate(-14.57 -13.96)" fill="currentColor"/> <path d="M38.51,11.02q1.19.674,2.33,1.43.784-.685,1.52-1.42A30.48,30.48,0,0,0,48.09,3.11a7.35,7.35,0,0,0-2.2-1.44,28.01,28.01,0,0,1-7.38,9.34" transform="translate(-20.85 -0.90)" fill="currentColor"/> <path d="M0,34.16a24.96,24.96,0,0,1,8.36,1.43,30.06,30.06,0,0,0,3.97-1.43,27.68,27.68,0,0,0-3.47-1.44A27.72,27.72,0,0,1,0,34.16" transform="translate(0 -17.71)" fill="currentColor"/> <path d="M33.31,0a22.52,22.52,0,0,1-7.3,7.51q1.03.365,2.05.795.42.18.84.372a25.27,25.27,0,0,0,2.81-2.42A25.01,25.01,0,0,0,36.25.061C35.85.022,35.42,0,34.97,0Z" transform="translate(-14.08)" fill="currentColor"/> <path d="M0,21.85a30.56,30.56,0,0,1,8.36,1.15,24.68,24.68,0,0,0,3.83-1.74A33.08,33.08,0,0,0,8.66,20.1,22.22,22.22,0,0,1,0,21.85" transform="translate(0 -10.88)" fill="currentColor"/> <path d="M0,5.48a35.97,35.97,0,0,1,7.96.884A19.58,19.58,0,0,0,15.77,0H12.43A16.83,16.83,0,0,1,0,5.48" fill="currentColor"/> <path d="M19.98,31.4q-1.03-.908-2.14-1.71a30.16,30.16,0,0,0-2.67-1.73,30.15,30.15,0,0,0-2.82-1.44,30.06,30.06,0,0,0-3.97-1.43A30.56,30.56,0,0,0,0,23.91V26.5a27.72,27.72,0,0,1,8.86,1.44,27.65,27.65,0,0,1,3.47,1.44,27.81,27.81,0,0,1,3.01,1.73,27.96,27.96,0,0,1,2.30,1.70,28.01,28.01,0,0,1,7.33,9.24,8.53,8.53,0,0,0,2.24-1.34,30.48,30.48,0,0,0-5.71-7.91q-.743-.743-1.52-1.42" transform="translate(0 -12.95)" fill="currentColor"/> <path d="M14.82,40.75a24.8,24.8,0,0,0-2.63-1.70A24.61,24.61,0,0,0,8.36,37.3,24.96,24.96,0,0,0,0,35.87v2.58a22.23,22.23,0,0,1,8.66,1.74,22.33,22.33,0,0,1,3.25,1.70,22.52,22.52,0,0,1,7.3,7.51h1.66a9.94,9.94,0,0,0,1.25-.108,25.02,25.02,0,0,0-4.50-6.14,25.27,25.27,0,0,0-2.81-2.42" transform="translate(0 -19.42)" fill="currentColor"/> <path d="M7.96,49.53A19.35,19.35,0,0,0,0,47.83v2.58A16.83,16.83,0,0,1,12.43,55.9H15.77a19.58,19.58,0,0,0-7.80-6.36" transform="translate(0 -25.90)" fill="currentColor"/> <path d="M0,62.37H8.1A13.9,13.9,0,0,0,0,59.78Z" transform="translate(0 -32.37)" fill="currentColor"/> <path d="M0,2.58A13.9,13.9,0,0,0,8.1,0H0Z" fill="currentColor"/> <path d="M25.39,22.47c-.342-.342-.69-.673-1.04-1q-.966-.893-1.98-1.70-1.15-.92-2.37-1.74-1.13-.763-2.33-1.43-1.38-.779-2.83-1.43c-.281-.127-.563-.252-.847-.372q-1.01-.43-2.05-.795a35.52,35.52,0,0,0-3.96-1.14A35.98,35.98,0,0,0,0,11.95v2.58a33.24,33.24,0,0,1,8.66,1.14,33.08,33.08,0,0,1,3.52,1.16,33.2,33.2,0,0,1,3.15,1.44q1.28.66,2.49,1.44,1.27.814,2.47,1.73,1.05.814,2.04,1.70A33.54,33.54,0,0,1,29.12,31.7a8.51,8.51,0,0,0,.63-3.36V27.76a36.03,36.03,0,0,0-4.36-5.28" transform="translate(0 -6.47)" fill="currentColor"/> <path d="M55.46,10.71a33.55,33.55,0,0,1-6.69,8.38q1.02.815,1.98,1.70.53-.489,1.04-1a36.00,36.00,0,0,0,4.36-5.28v-.583a9.40,9.40,0,0,0-.707-3.22" transform="translate(-26.41 -5.80)" fill="currentColor"/> <path d="M167.96,21.82,155.20,5.64h8.52l7.76,10.14,7.76-10.14h8.52L175.02,21.82v8.64h-7.06Z" transform="translate(-84.05 -3.05)" fill="currentColor"/> <path d="M319.3,5.64H328.5l12.65,24.82H333.3l-2.2-4.39H316.79l-2.06,4.39h-7.88Zm.127,15.08h9.03l-4.58-9.32Z" transform="translate(-166.16 -3.05)" fill="currentColor"/> <path d="M234.27,5.64h21.30c7.06,0,9.54,2.5,9.54,8.63v7.54c0,6.13-2.48,8.64-9.54,8.64H234.27Zm7.06,18.44h12.53c3.02,0,4.2-.925,4.2-4.45v-3.36c0-3.53-1.17-4.45-4.2-4.45H241.33Z" transform="translate(-126.86 -3.05)" fill="currentColor"/> <path d="M88.01,5.64h20.32c5.62,0,8.36,1.64,8.36,6.51,0,4.25-1.43,5.07-3.4,5.69v.1c3.08.412,4.23,2.19,4.23,5.93,0,5.45-2.99,6.58-7.03,6.58H88.01Zm7.06,9.83h12.5c1.3,0,2.06-.515,2.06-1.92,0-1.43-.764-1.95-2.06-1.95h-12.5Zm0,9.01h12.66c1.52,0,2.54-.378,2.54-1.81,0-1.67-1.01-2.05-2.54-2.05H95.07Z" transform="translate(-47.66 -3.05)" fill="currentColor"/> </g> </svg><span>㈜바이다 · 임직원 전용 인사평가 시스템</span><span>문의: 경영관리팀</span></div></footer>
 <div class="modal" id="modal" hidden><div class="panel" id="mbody" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -429,12 +454,13 @@ function aCfg(){cfgD=cfgD||clone(Object.fromEntries(Object.keys(DEF).filter(k=>k
 function needIds(){const s=new Set([me]);roster().forEach(r=>{s.add(r.id);r.first&&s.add(r.first);r.second&&s.add(r.second)});if(rf){[rf.id,rf.first,rf.second].forEach(x=>x&&s.add(x))}return[...s].filter(Boolean)}
 async function loadNames(){if(!user)return;const ids=needIds().filter(i=>!names[i]?.name);if(!ids.length)return;try{const ps=await user.profiles(ids);let ch=false;for(const i of ids)if(ps[i]){names[i]=ps[i];ch=true}if(ch)render()}catch{}}
 function render(){
- $('#cycle').textContent=cfg?`${cfg.cycle} · ${cfg.period}`:'';
+ $('#cycle').textContent=cfg?`${cfg.cycle} · 평가 대상 기간 ${cfg.period}`:'';
  const ev=myTargets().length>0,on=!!db&&!!cfg;
  for(const a of document.querySelectorAll('nav a'))a.hidden=!on||(a.dataset.v==='eval'&&!ev)||(a.dataset.v==='admin'&&!admin);
  const v=(view==='eval'&&!ev)||(view==='admin'&&!admin)?'self':view;
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
- const app=$('#app');
+ const app=$('#app'),HERO={guide:['Evaluation Guide','평가 안내'],self:['Self Review','내 자기평가'],eval:['Evaluation','평가하기'],admin:['HR Admin','인사 관리']}[v];
+ $('#hero').hidden=!db;$('#heroEye').textContent=HERO[0];$('#heroT').textContent=HERO[1];
  if(!db||!cfgOk)return;
  if(!cfg){app.innerHTML=admin?`<div class="panel empty"><h2>평가가 아직 설정되지 않았습니다</h2><p>2026 자기평가 작성 매뉴얼의 일정과 기준으로 시작한 뒤, 대상자와 평가자를 등록합니다.</p><p style="margin-top:18px"><button class="btn" data-act="init">기본 설정으로 시작</button></p></div>`:empty('평가가 아직 준비되지 않았습니다','경영관리팀에서 평가를 열면 이 화면에서 자기평가를 작성할 수 있습니다.');return}
  subTargets();
@@ -518,7 +544,7 @@ window.addEventListener('beforeunload',e=>{if(dSelf||Object.keys(dEval).length){
 
 // ───────── 로그인 ─────────
 let loginMsg='';
-function loginView(msg){$('#app').innerHTML=`<form class="panel" id="loginForm" style="max-width:420px;margin:40px auto"><h2 style="font-size:24px">BYDA 임직원 로그인</h2><p class="note" style="margin:6px 0 4px">경영관리팀에서 받은 ID와 비밀번호를 입력해 주세요.</p><div class="fld"><label for="lid">ID</label><input id="lid" type="text" autocomplete="username" autocapitalize="off" required></div><div class="fld"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password" required></div>${msg?`<p class="note" role="alert" style="color:var(--acc2)">${esc(msg)}</p>`:''}<p style="margin:18px 0 0"><button class="btn" style="width:100%">로그인</button></p></form>`;$('#lid').focus()}
+function loginView(msg){document.body.classList.add('auth');$('#hero').hidden=true;$('#app').innerHTML=`<div class="authin"><div class="tag-l"><h1>Beyond Your<br>Performance</h1><p><b>BYDA</b>와 함께 성장한 한 해를 기록합니다.<br>임직원 인사평가 시스템</p></div><form class="panel" id="loginForm" style="padding:32px"><h2 style="font-size:24px">BYDA 임직원 로그인</h2><p class="note" style="margin:6px 0 4px">경영관리팀에서 받은 ID와 비밀번호를 입력해 주세요.</p><div class="fld"><label for="lid">ID</label><input id="lid" type="text" autocomplete="username" autocapitalize="off" required></div><div class="fld"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password" required></div>${msg?`<p class="note" role="alert" style="color:var(--acc2)">${esc(msg)}</p>`:''}<p style="margin:18px 0 0"><button class="btn" style="width:100%">로그인</button></p></form></div>`;$('#lid').focus()}
 async function doLogin(){const id=$('#lid').value.trim().toLowerCase(),pw=$('#lpw').value;if(!id||!pw)return;
  $('#loginForm button').disabled=true;
  try{await firebase.auth().signInWithEmailAndPassword(toEmail(id),pw)}
@@ -555,7 +581,7 @@ else{firebase.initializeApp(FB_CONFIG);var started=false;
   if(started)return;started=true;start(u).catch(e=>{$('#app').innerHTML=empty('평가 데이터를 불러오지 못했습니다',esc(e?.code||e?.message||''))})})}
 
 async function start(u){
- db=firebase.firestore();user=makeUser();me=u.uid;const email=u.email.toLowerCase();
+ document.body.classList.remove('auth');db=firebase.firestore();user=makeUser();me=u.uid;const email=u.email.toLowerCase();
  admin=(await db.doc('admins/'+email).get()).exists;
  let prof=null;try{const s=await db.doc('users/'+me).get();prof=s.exists?s.data():null}catch{}
  if(!admin&&(!prof||prof.disabled)){started=false;db=null;loginMsg='사용이 중지되었거나 등록되지 않은 계정입니다. 경영관리팀에 문의해 주세요.';return firebase.auth().signOut()}
