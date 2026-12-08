@@ -279,7 +279,9 @@ function normDate(s){s=String(s||'').trim();if(!s)return'';let y,m,d;const g=s.m
  if(g)[y,m,d]=g.slice(1).map(Number);else if(/^\d{8}$/.test(n))[y,m,d]=[+n.slice(0,4),+n.slice(4,6),+n.slice(6)];else if(/^\d{6}$/.test(n))[y,m,d]=[2000+ +n.slice(0,2),+n.slice(2,4),+n.slice(4)];else return null;
  const t=new Date(y,m-1,d);if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d||y<1950)return null;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
 const fmtD=s=>s?String(s).replaceAll('-','.'):'-';
-const openTill=due=>!!due&&new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'})<=due;
+const todayKST=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'}),openTill=due=>!!due&&todayKST()<=due,begun=k=>!cfg?.[k]||todayKST()>=cfg[k];
+// 평가자는 자기 차수의 평가 시작일부터 피평가자 평가서를 본다
+const see1=r=>r.first===me&&begun('firstFrom'),see2=r=>r.second===me&&begun('secondFrom');
 function dayLabel(s){if(!s)return'-';const d=new Date(s+'T00:00:00');return isNaN(d)?s:`${d.getMonth()+1}.${d.getDate()}(${'일월화수목금토'[d.getDay()]})`}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3600)}
 function errMsg(e){return e?.code==='permission-denied'?'저장 권한이 없습니다. 이미 제출했거나 권한이 없는 항목입니다.':e?.code==='resource-exhausted'?'저장 공간이 가득 찼습니다.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
@@ -418,10 +420,12 @@ function vEval(){const ts=myTargets();if(!ts.length)return empty('평가할 대�
  const list=ts.map(m=>`<button data-act="pick" data-id="${esc(m.id)}" aria-current="${m.id===sel}"><b>${esc(nm(m.id))}</b><small>${esc(m.team)} · ${esc(m.pos||'-')} · ${esc(m.type||'팀원')} · ${m.first===me?'1차':''}${m.first===me&&m.second===me?' · ':''}${m.second===me?'2차':''}</small><div class="chips">${stChip(m.id,'self',1)}${m.first===me?stChip(m.id,'first',allFirst[m.id]):''}${m.second===me?stChip(m.id,'second',allSecond[m.id]):''}</div></button>`).join('');
  const r=ts.find(x=>x.id===sel),se=allSelf[r.id];
  const head=`<div class="panel"><div class="lab">${esc(cfg.cycle)} · ${r.first===me?`1차 평가 기한 ${dayLabel(cfg.firstDue)}`:''}${r.first===me&&r.second===me?' · ':''}${r.second===me?`2차 평가 기한 ${dayLabel(cfg.secondDue)}`:''}</div><h1 class="nm">${esc(nm(r.id))}</h1><dl class="meta"><div><dt>부서 · 팀</dt><dd>${esc(r.dept)} ${esc(r.team)}</dd></div><div><dt>직급</dt><dd>${esc(r.pos||'-')}</dd></div><div><dt>구분</dt><dd>${esc(r.type||'팀원')}</dd></div><div><dt>입사일</dt><dd>${fmtD(r.hired)}</dd></div><div><dt>1차 평가자</dt><dd>${esc(nm(r.first))}</dd></div><div><dt>2차 평가자</dt><dd>${esc(nm(r.second))}</dd></div></dl></div>`;
+ const wait=(l,k)=>`<div class="panel" style="margin-top:16px"><p class="note" style="margin:0">${l} 평가는 ${dayLabel(cfg[k])}부터 시작합니다. 그날부터 피평가자의 평가서를 보고 평가할 수 있습니다.</p></div>`;
+ if(!see1(r)&&!see2(r))return `<div class="team"><div><div class="lab" style="margin-bottom:8px">내 평가 대상 ${ts.length}명</div><div class="mlist">${list}</div></div><div>${head}${wait(r.first===me?'1차':'2차',r.first===me?'firstFrom':'secondFrom')}</div></div>`;
  const selfBox=se?.submitted?`<details class="panel" open style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;font-size:18px">피평가자 자기평가 <span class="lab">(${new Date(se.submittedAt).toLocaleDateString('ko-KR')} 제출 · 읽기 전용)</span></summary><div style="margin-top:12px">${selfRead(se,r)}</div></details>`:`<div class="panel" style="margin-top:16px"><p class="note" style="margin:0">${status[r.id]?.self?'자기평가가 제출되었습니다. 불러오는 중입니다…':'피평가자가 아직 자기평가를 제출하지 않았습니다. 제출되면 이곳에서 읽을 수 있습니다.'}</p></div>`;
- const f1Box=r.second===me&&allFirst[r.id]?.submitted&&r.first!==me?`<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;font-size:18px">1차 평가 내용 <span class="lab">(참고)</span></summary>${evalRead(allFirst[r.id],r)}</details>`:'';
+ const f1Box=see2(r)&&allFirst[r.id]?.submitted&&r.first!==me?`<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;font-size:18px">1차 평가 내용 <span class="lab">(참고)</span></summary>${evalRead(allFirst[r.id],r)}</details>`:'';
  return `<div class="team"><div><div class="lab" style="margin-bottom:8px">내 평가 대상 ${ts.length}명</div><div class="mlist">${list}</div></div><div>${head}${selfBox}${f1Box}
- ${r.first===me?`<div style="margin-top:16px">${evalForm('e1',r)}</div>`:''}${r.second===me?`<div style="margin-top:16px">${evalForm('e2',r)}</div>`:''}</div></div>`}
+ ${r.first===me?(see1(r)?`<div style="margin-top:16px">${evalForm('e1',r)}</div>`:wait('1차','firstFrom')):''}${r.second===me?(see2(r)?`<div style="margin-top:16px">${evalForm('e2',r)}</div>`:wait('2차','secondFrom')):''}</div></div>`}
 function evalRead(e,r,pm){if(!e)return'<p class="note">작성 내용 없음</p>';const w=W(r?.type);
  return `<table style="margin-top:10px"><thead><tr><th>지표</th><th class="r">가중치</th><th class="r">점수</th>${pm?'<th class="r">PM 점수</th>':''}<th>근거</th></tr></thead><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td><td class="r">${esc(e.scores?.[k]??'-')}</td>${pm?`<td class="r">${k==='att'?'-':esc(pm[k]??'-')}</td>`:''}<td>${esc(e.why?.[k]||'')}</td></tr>`).join('')}</tbody></table>
  <div class="fld"><div class="lab">종합 의견</div><p style="margin:0;white-space:pre-wrap">${esc(e.opinion||'-')}</p></div><div class="fld"><div class="lab">승진 · 특진 추천</div><p style="margin:0">${e.promo==='Y'?'Y — 추천':e.promo==='N'?'N':'해당 없음'}</p></div><p class="note">${e.submitted?`${new Date(e.submittedAt).toLocaleDateString('ko-KR')} 제출`:'작성 중 (미제출)'}</p>`}
@@ -625,10 +629,10 @@ function makeUser(){return{
 // 평가자: 맡은 대상자의 문서만 구독 (관리자는 컬렉션 전체를 구독)
 function sub(key,ref,fn){if(subs[key])return;subs[key]=ref.onSnapshot(fn,()=>{subs[key]?.();delete subs[key]})}
 function subTargets(){if(admin||!db)return;for(const r of myTargets()){const t=r.id;
- if(status[t]?.self)sub('self:'+t,db.doc('self/'+t),s=>{allSelf[t]=s.exists?s.data():null;render()});
- if(r.first===me)sub('first:'+t,db.doc('first/'+t),s=>{allFirst[t]=s.exists?s.data():null;render()});
- else if(r.second===me&&status[t]?.first)sub('first:'+t,db.doc('first/'+t),s=>{allFirst[t]=s.exists?s.data():null;render()});
- if(r.second===me)sub('second:'+t,db.doc('second/'+t),s=>{allSecond[t]=s.exists?s.data():null;render()})}}
+ if(status[t]?.self&&(see1(r)||see2(r)))sub('self:'+t,db.doc('self/'+t),s=>{allSelf[t]=s.exists?s.data():null;render()});
+ if(see1(r))sub('first:'+t,db.doc('first/'+t),s=>{allFirst[t]=s.exists?s.data():null;render()});
+ else if(see2(r)&&status[t]?.first)sub('first:'+t,db.doc('first/'+t),s=>{allFirst[t]=s.exists?s.data():null;render()});
+ if(see2(r))sub('second:'+t,db.doc('second/'+t),s=>{allSecond[t]=s.exists?s.data():null;render()})}}
 const fail=e=>{if(e?.code==='permission-denied')console.warn('권한 없음',e)};
 function normCfg(d){if(!d)return null;const c={...DEF,...d};c.roster=(d.roster||[]).map(r=>({...r,type:r.type||'팀원',first:r.first??r.leader??null,second:r.second??null}));return c}
 function trySync(){if(admin&&cfg&&linesOk&&!synced){synced=true;syncLines(roster()).catch(()=>{synced=false})}}

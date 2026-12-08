@@ -18,12 +18,21 @@ service cloud.firestore {
     function isFirst(t)  { return staff() && hasLine(t) && line(t).get('first', '') == request.auth.uid; }
     function isSecond(t) { return staff() && hasLine(t) && line(t).get('second', '') == request.auth.uid; }
     function notSubmitted() { return resource == null || resource.data.get('submitted', false) != true; }
-    // 평가 기간 중: 오늘(한국 시간)이 config/main 의 마감일(YYYY-MM-DD) 이하면 제출 후에도 수정 가능
-    function beforeDue(k) {
+    // 오늘 날짜(한국 시간)를 20261209 같은 숫자로
+    function today() {
       let t = request.time + duration.value(9, 'h');
-      return t.year() * 10000 + t.month() * 100 + t.day()
-        <= int(get(/databases/$(database)/documents/config/main).data.get(k, '0').replace('-', ''));
+      return t.year() * 10000 + t.month() * 100 + t.day();
     }
+    function cfgDay(k, d) {
+      let v = get(/databases/$(database)/documents/config/main).data.get(k, '');
+      return v == '' ? d : int(v.replace('-', ''));
+    }
+    // 평가 기간 중: 오늘이 마감일 이하면 제출 후에도 수정 가능 (마감일이 비어 있으면 불가)
+    function beforeDue(k) { return today() <= cfgDay(k, 0); }
+    // 평가 시작일부터 평가자가 볼 수 있음 (시작일이 비어 있으면 바로)
+    function afterFrom(k) { return today() >= cfgDay(k, 0); }
+    function first1(id) { return isFirst(id) && afterFrom('firstFrom'); }
+    function second2(id) { return isSecond(id) && afterFrom('secondFrom'); }
 
     match /users/{id}  {
       allow read: if staff() || (request.auth != null && request.auth.uid == id);
@@ -42,19 +51,19 @@ service cloud.firestore {
     // 자기평가: 본인은 제출 전, 또는 마감일까지 수정, 평가자는 제출된 것만 읽기, 반려는 관리자만
     match /self/{id} {
       allow read: if isMe(id) || isAdmin()
-        || ((isFirst(id) || isSecond(id)) && resource != null && resource.data.submitted == true);
+        || ((first1(id) || second2(id)) && resource != null && resource.data.submitted == true);
       allow write: if isAdmin() || (isMe(id) && (notSubmitted() || beforeDue('selfDue')));
     }
-    // 1차 평가: 1차 평가자가 제출 전까지 작성, 2차 평가자는 제출된 것만 참고
+    // 1차 평가: 1차 평가 시작일부터 1차 평가자가 작성, 2차 평가자는 제출된 것만 참고
     match /first/{id} {
-      allow read: if isAdmin() || isFirst(id)
-        || (isSecond(id) && resource != null && resource.data.submitted == true);
-      allow write: if isAdmin() || (isFirst(id) && (notSubmitted() || beforeDue('firstDue')));
+      allow read: if isAdmin() || first1(id)
+        || (second2(id) && resource != null && resource.data.submitted == true);
+      allow write: if isAdmin() || (first1(id) && (notSubmitted() || beforeDue('firstDue')));
     }
     // 2차 평가: 2차 평가자만 (피평가자 · 1차 평가자는 볼 수 없음)
     match /second/{id} {
-      allow read: if isAdmin() || isSecond(id);
-      allow write: if isAdmin() || (isSecond(id) && (notSubmitted() || beforeDue('secondDue')));
+      allow read: if isAdmin() || second2(id);
+      allow write: if isAdmin() || (second2(id) && (notSubmitted() || beforeDue('secondDue')));
     }
     match /final/{d}   { allow read, write: if isAdmin(); }
   }
