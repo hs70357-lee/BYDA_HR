@@ -96,6 +96,7 @@ td.c,th.c{text-align:center}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
 .btn.danger{background:#b3261e;border-color:#b3261e}.btn.danger:hover:not(:disabled){background:#8c1d18;border-color:#8c1d18}
 .btn.ghost.warn-t{color:#b3261e}
+.pwbox{position:relative}.pwbox input{padding-right:48px}.pwbox button{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:none;cursor:pointer;color:var(--mute);display:grid;place-items:center;border-radius:6px}.pwbox button:hover{color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:default}
 .bar{position:sticky;bottom:0;margin-top:20px;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;z-index:2}
 .bar .st{margin-right:auto;color:var(--mute);font-size:14px}
@@ -235,6 +236,7 @@ function scoreOf(r,f,s,pm){const w=W(r?.type),r1={},s2={};
  return{w,r1,s2,w1,w2,fin,min,g:gradeOf(fin,min)}}
 // CALC-END
 
+const EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';let showPw=false;
 let db=null,user=null,me=null,admin=false,view='self',aTab='prog',busy=false;
 let cfg=null,cfgOk=false,status={},mySelf=null,allSelf={},allFirst={},allSecond={},finals={},pmScores={},names={},lines={},linesOk=false,synced=false;
 let dSelf=null,dEval={},sel=null,cfgD=null,rf=null,af={name:'',id:'',pw:''};
@@ -243,6 +245,10 @@ const subs={};
 const roster=()=>cfg?.roster||[];
 const nm=id=>id?(names[id]?.name||'이름 미확인'):'미지정';
 const isInt100=v=>/^\d{1,3}$/.test(String(v).trim())&&+v<=100;
+// 20250224 · 250224 · 2025.2.24 → 2025-02-24, 날짜가 아니면 null
+function normDate(s){s=String(s||'').trim();if(!s)return'';let y,m,d;const g=s.match(/^(\d{4})\D(\d{1,2})\D(\d{1,2})$/),n=s.replace(/\D/g,'');
+ if(g)[y,m,d]=g.slice(1).map(Number);else if(/^\d{8}$/.test(n))[y,m,d]=[+n.slice(0,4),+n.slice(4,6),+n.slice(6)];else if(/^\d{6}$/.test(n))[y,m,d]=[2000+ +n.slice(0,2),+n.slice(2,4),+n.slice(4)];else return null;
+ const t=new Date(y,m-1,d);if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d||y<1950)return null;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
 const fmtD=s=>s?String(s).replaceAll('-','.'):'-';
 function dayLabel(s){if(!s)return'-';const d=new Date(s+'T00:00:00');return isNaN(d)?s:`${d.getMonth()+1}.${d.getDate()}(${'일월화수목금토'[d.getDay()]})`}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3600)}
@@ -414,14 +420,14 @@ function detail(id){const r=roster().find(x=>x.id===id),s=allSelf[id],f=allFirst
  <div class="panel"><div class="tblhead"><h2>자기평가 <span class="lab">${stTxt(s)}</span></h2>${s?.submitted?`<button class="btn ghost sm" data-act="reopen" data-k="self" data-id="${esc(id)}">자기평가 반려 (수정 허용)</button>`:''}</div>${s?selfRead(s,r):'<p class="note">작성 내용 없음</p>'}</div>`;
  $('#modal').hidden=false}
 function aAcct(){const us=(allUsers||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
- return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>계정 만들기</h2></div><div class="form">
+ return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>계정 생성</h2></div><div class="form">
  <div><label for="a-name">이름</label><input id="a-name" type="text" data-af="name" value="${esc(af.name)}" required></div>
  <div><label for="a-id">로그인 ID</label><input id="a-id" type="text" data-af="id" value="${esc(af.id)}" autocapitalize="off" autocomplete="off" placeholder="예: hong.gd" required></div>
- <div><label for="a-pw">초기 비밀번호</label><input id="a-pw" type="text" data-af="pw" value="${esc(af.pw)}" autocomplete="off" placeholder="8자 이상" required></div>
- <div><button class="btn" ${busy?'disabled':''}>계정 만들기</button></div></div>
+ <div><label for="a-pw">초기 비밀번호</label><div class="pwbox"><input id="a-pw" type="${showPw?'text':'password'}" data-af="pw" value="${esc(af.pw)}" autocomplete="new-password" placeholder="8자 이상" required><button type="button" data-act="eye" aria-label="비밀번호 보기" aria-pressed="${showPw}" title="비밀번호 보기">${showPw?EYEOFF:EYE}</button></div></div>
+ <div><button class="btn" ${busy?'disabled':''}>계정 생성</button></div></div>
  <p class="note">ID는 영문 소문자 · 숫자 · . _ - 로 2 ~ 30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
- <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap">${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
- <p class="note">비밀번호를 잊은 직원은 계정을 사용 중지한 뒤 새 ID로 다시 만들어 주세요. 계정 삭제는 관리자 비밀번호를 한 번 더 입력해야 하며, 되돌릴 수 없습니다. 같은 ID를 다시 쓰려면 Firebase 콘솔 → Authentication에서도 지워 주세요.</p></div>`}
+ <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap">${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="resetPw" data-id="${esc(u.id)}">비밀번호 재설정</button> <button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
+ <p class="note">비밀번호를 잊은 직원은 ‘비밀번호 재설정’을 누르면 회사 메일(ID@bydasensor.com)로 재설정 링크가 갑니다. 계정 삭제는 관리자 비밀번호를 한 번 더 입력해야 하며, 되돌릴 수 없습니다. 같은 ID를 다시 쓰려면 Firebase 콘솔 → Authentication에서도 지워 주세요.</p></div>`}
 async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.trim(),pw=af.pw;
  if(!/^[a-z0-9._-]{2,30}$/.test(id))return toast('ID는 영문 소문자, 숫자, . _ - 로 2 ~ 30자여야 합니다.');
  if(!name)return toast('이름을 입력해 주세요.');if(pw.length<8)return toast('초기 비밀번호는 8자 이상이어야 합니다.');
@@ -439,7 +445,7 @@ function aRoster(){rf=rf||{id:null,dept:'관리부',team:'경영관리팀',pos:'
  <div><label for="f-team">팀</label><select id="f-team" data-rf="team">${(ORG[rf.dept]||[]).map(t=>`<option ${rf.team===t?'selected':''}>${t}</option>`).join('')}</select></div>
  <div><label for="f-pos">직급</label><input id="f-pos" type="text" data-rf="pos" value="${esc(rf.pos)}" placeholder="예: 선임"></div>
  <div><label for="f-type">구분</label><select id="f-type" data-rf="type">${TYPES.map(t=>`<option ${rf.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
- <div><label for="f-hired">입사일</label><input id="f-hired" type="date" data-rf="hired" value="${esc(rf.hired)}"></div>
+ <div><label for="f-hired">입사일 <span class="lab">숫자 8자리</span></label><input id="f-hired" type="text" inputmode="numeric" maxlength="10" data-rf="hired" value="${esc(rf.hired)}" placeholder="예: 20250224" autocomplete="off"></div>
  <div><label>1차 평가자</label>${pickBox('first',rf.first)}</div>
  <div><label>2차 평가자</label>${pickBox('second',rf.second)}</div>
  <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${ed?'수정 저장':'대상자 추가'}</button>${ed?' <button class="btn ghost" data-act="cancelR">취소</button>':''}</div></div>
@@ -502,6 +508,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='pw'){$('#mbody').innerHTML=`<form id="pwForm"><h2 style="font-size:22px">비밀번호 변경</h2><div class="fld"><label for="np1">새 비밀번호 (8자 이상)</label><input id="np1" type="password" autocomplete="new-password" required></div><div class="fld"><label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn">변경</button></div></form>`;$('#modal').hidden=false;$('#np1').focus()}
  else if(a==='delAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u||id===me)return;const inR=roster().some(r=>r.id===id);
   $('#mbody').innerHTML=`<form id="delForm" data-id="${esc(id)}"><h2 style="font-size:22px">계정을 삭제할까요?</h2><p><b>${esc(u.name)}</b> (${esc(u.loginId||'')}) 계정을 삭제합니다. 삭제하면 되돌릴 수 없고, 이 ID로는 더 이상 로그인할 수 없습니다.${inR?' 평가 대상자 목록에서도 빠집니다.':''} 이미 작성된 평가 기록은 지워지지 않습니다.</p><div class="fld"><label for="dpw">본인 확인을 위해 관리자 비밀번호를 입력해 주세요</label><input id="dpw" type="password" autocomplete="current-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn danger">계정 삭제</button></div></form>`;$('#modal').hidden=false;$('#dpw').focus()}
+ else if(a==='eye'){showPw=!showPw;const i=$('#a-pw');i.type=showPw?'text':'password';b.setAttribute('aria-pressed',showPw);b.innerHTML=showPw?EYEOFF:EYE;i.focus()}
+ else if(a==='resetPw'){const u=(allUsers||[]).find(x=>x.id===id);if(!u?.loginId)return;const mail=toEmail(u.loginId);
+  confirmBox('비밀번호 재설정 메일을 보낼까요?',`<b>${esc(u.name)}</b> 님의 회사 메일(${esc(mail)})로 새 비밀번호를 정하는 링크를 보냅니다. 링크는 1시간 동안 쓸 수 있고, 새 비밀번호를 정하기 전까지는 기존 비밀번호로도 로그인됩니다.`,'메일 보내기',async()=>{
+   const au=firebase.auth();au.languageCode='ko';
+   try{await au.sendPasswordResetEmail(mail,{url:location.origin+location.pathname}).catch(er=>er.code==='auth/unauthorized-continue-uri'?au.sendPasswordResetEmail(mail):Promise.reject(er));toast(`${u.name} 님에게 비밀번호 재설정 메일을 보냈습니다.`)}
+   catch(er){toast(er.code==='auth/user-not-found'?'이 ID의 로그인 계정이 없습니다.':er.code==='auth/too-many-requests'?'요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.':'메일을 보내지 못했습니다: '+er.code)}})}
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`${esc(u.name)} 님은 로그인해도 평가 화면에 들어올 수 없게 됩니다. 작성된 평가는 지워지지 않습니다.`,'사용 중지',go):go()}
  else if(a==='saveSelf')saveSelf(false);else if(a==='submitSelf')saveSelf(true);
  else if(a==='saveEval')saveEval(b.dataset.ctx,false);else if(a==='submitEval')saveEval(b.dataset.ctx,true);
@@ -515,7 +527,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='init'){busy=true;try{await db.doc('config/main').set(clone(DEF));toast('기본 설정으로 평가를 열었습니다.')}catch(er){toast(errMsg(er))}busy=false}
  else if(a==='unpick'){rf[b.dataset.k==='person'?'id':b.dataset.k]=null;render()}
  else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf=ex?{...rf,...clone(ex)}:{...rf,id}}else rf[k]=id;render()}
- else if(a==='addR'){if(!rf.id)return;if(!rf.first)return toast('1차 평가자를 지정해 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,dept:rf.dept,team:rf.team,pos:String(rf.pos||'').trim(),type:rf.type||'팀원',hired:rf.hired||'',first:rf.first||null,second:rf.second||null});rf=null;setRoster(list,ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
+ else if(a==='addR'){if(!rf.id)return;const hd=$('#f-hired');if(hd){const v=normDate(hd.value);if(v==null)return toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');rf.hired=v}if(!rf.first)return toast('1차 평가자를 지정해 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,dept:rf.dept,team:rf.team,pos:String(rf.pos||'').trim(),type:rf.type||'팀원',hired:rf.hired||'',first:rf.first||null,second:rf.second||null});rf=null;setRoster(list,ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
  else if(a==='cancelR'){rf=null;render()}
  else if(a==='editR'){rf={...clone(roster().find(r=>r.id===id))};render();window.scrollTo({top:0})}
  else if(a==='delR')confirmBox('대상자에서 삭제할까요?',`${esc(nm(id))} 님을 평가 대상자 목록에서 뺍니다. 이미 작성된 평가 내용은 지워지지 않습니다.`,'삭제',()=>setRoster(roster().filter(r=>r.id!==id),'대상자에서 삭제했습니다.'));
@@ -528,12 +540,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.dataset.act==='final'){const g=clone(finals);if(t.value)g[t.dataset.id]={g:t.value,by:me,at:Date.now()};else delete g[t.dataset.id];try{await db.doc('final/grades').set({grades:g})}catch(er){toast(errMsg(er))}}
  else if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);render()}
+ else if(t.dataset.rf==='hired'){const v=normDate(t.value);if(v==null){toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');t.focus();return}rf.hired=v;t.value=v}
  else if(t.dataset.rf){rf[t.dataset.rf]=t.value;if(t.dataset.rf==='dept')rf.team=ORG[t.value][0];if(t.dataset.rf!=='pos')render()}
  else if(t.dataset.c){cfgD[t.dataset.c]=t.value}
 });
 document.addEventListener('input',async e=>{const t=e.target;
  if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine()}
  else if(t.dataset.rf==='pos')rf.pos=t.value;
+ else if(t.dataset.rf==='hired'){const d=t.value.replace(/\D/g,'');if(/^\d{8}$/.test(d)&&normDate(d)){t.value=rf.hired=normDate(d)}}
  else if(t.dataset.c)cfgD[t.dataset.c]=t.value;
  else if(t.dataset.af)af[t.dataset.af]=t.value;
  else if(t.dataset.search)showHits(t);
