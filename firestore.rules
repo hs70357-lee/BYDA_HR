@@ -12,6 +12,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('disabled', false) != true);
     }
     function isMe(id) { return staff() && request.auth.uid == id; }
+    // 평가 라인: lines/{대상자 uid} = {first, second} (관리자가 대상자 관리에서 저장)
+    function line(t) { return get(/databases/$(database)/documents/lines/$(t)).data; }
+    function hasLine(t) { return exists(/databases/$(database)/documents/lines/$(t)); }
+    function isFirst(t)  { return staff() && hasLine(t) && line(t).get('first', '') == request.auth.uid; }
+    function isSecond(t) { return staff() && hasLine(t) && line(t).get('second', '') == request.auth.uid; }
+    function notSubmitted() { return resource == null || resource.data.get('submitted', false) != true; }
 
     match /users/{id}  {
       allow read: if staff() || (request.auth != null && request.auth.uid == id);
@@ -22,13 +28,25 @@ service cloud.firestore {
       allow write: if false;
     }
     match /config/{d}  { allow read: if staff(); allow write: if isAdmin(); }
-    match /status/{id} { allow read: if staff(); allow write: if isMe(id) || isAdmin(); }
-    // 본인은 제출 전까지만 수정 가능, 제출 후 반려는 관리자만
+    match /lines/{id}  { allow read: if staff(); allow write: if isAdmin(); }
+    match /status/{id} { allow read: if staff(); allow write: if isMe(id) || isFirst(id) || isSecond(id) || isAdmin(); }
+    // 자기평가: 본인은 제출 전까지만 수정, 평가자는 제출된 것만 읽기, 반려는 관리자만
     match /self/{id} {
-      allow read: if isMe(id) || isAdmin();
-      allow write: if isAdmin() || (isMe(id) && (resource == null || resource.data.submitted != true));
+      allow read: if isMe(id) || isAdmin()
+        || ((isFirst(id) || isSecond(id)) && resource != null && resource.data.submitted == true);
+      allow write: if isAdmin() || (isMe(id) && notSubmitted());
     }
-    match /leader/{id} { allow read, write: if isMe(id) || isAdmin(); }
+    // 1차 평가: 1차 평가자가 제출 전까지 작성, 2차 평가자는 제출된 것만 참고
+    match /first/{id} {
+      allow read: if isAdmin() || isFirst(id)
+        || (isSecond(id) && resource != null && resource.data.submitted == true);
+      allow write: if isAdmin() || (isFirst(id) && notSubmitted());
+    }
+    // 2차 평가: 2차 평가자만 (피평가자 · 1차 평가자는 볼 수 없음)
+    match /second/{id} {
+      allow read: if isAdmin() || isSecond(id);
+      allow write: if isAdmin() || (isSecond(id) && notSubmitted());
+    }
     match /final/{d}   { allow read, write: if isAdmin(); }
   }
 }

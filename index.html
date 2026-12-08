@@ -8,108 +8,89 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 차분하고 정확한 사내 업무 도구 — 판정이 아니라 기록
-   IDEA: 정밀 계측기 — 5단계 눈금 위에 점수를 놓고, 합계는 하나의 스케일 위 바늘로 읽는다
-   PICTURE: 실시간 종합점수 판독창(큰 숫자 + 등급 구간이 새겨진 0–100 눈금과 주황 바늘)
-   COLOUR and TYPE: 알루미늄 #e9eaec, 검정, 주황 바늘 #ff4f00 / 밤 #141517 · Geist + Noto Sans KR
-   LAYOUT: 상단 탭 → 판독창과 대상자 카드 → 항목별 눈금 입력, 관리자는 표 중심 */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9ba0a8);--line:light-dark(#cdd0d4,#30333a);--acc:#ff4f00;--acc2:light-dark(#b83a00,#ff8a4f);--soft:light-dark(#dfe1e4,#25282d)}
+   LAYOUT: 상단 탭(안내 · 자기평가 · 평가하기 · 인사 관리) → 엑셀 평가서와 같은 Ⅰ~Ⅵ 구획 */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9ba0a8);--line:light-dark(#cdd0d4,#30333a);--acc:#ff4f00;--acc2:light-dark(#b83a00,#ff8a4f);--soft:light-dark(#dfe1e4,#25282d);--cream:light-dark(#fff8e6,#2a261c);--ok:light-dark(#1f6b45,#6fcf9b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance;font-weight:600}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
 
-<style>
 .top{border-bottom:1px solid var(--line);background:var(--panel)}
-.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;min-height:64px}
-.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto;flex-wrap:wrap}
 .brand b{font-size:19px;letter-spacing:-.01em}.brand span{color:var(--mute);font-size:14px}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{padding:10px 14px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 nav a[aria-current=page]{color:var(--ink);background:var(--soft);box-shadow:inset 0 -2px 0 var(--acc)}
 nav a[hidden]{display:none}
-</style>
-<header class="top"><div class="wrap">
-  <div class="brand"><b>BYDA 인사평가</b><span id="cycle">불러오는 중…</span></div>
-  <nav aria-label="화면">
-    <a href="#self" data-v="self">내 자기평가</a>
-    <a href="#team" data-v="team" hidden>팀원 평가</a>
-    <a href="#admin" data-v="admin" hidden>인사 관리</a>
-  </nav>
-  <button class="btn ghost sm" data-act="pw" id="pwbtn" hidden>비밀번호 변경</button>
-  <button class="btn ghost sm" data-act="logout" id="logout" hidden>로그아웃</button>
-</div></header>
 
-<style>
 main{padding:clamp(20px,3vw,40px) 0 64px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px)}
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin-bottom:20px}
-@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
-.who h1{font-size:clamp(26px,3.4vw,36px);margin:4px 0 10px}
-.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;font-size:15px;margin:0}
-.meta dt{color:var(--mute)}.meta dd{margin:0}
+.panel+.panel,.panel+.sec,.sec+.sec,.sec+.panel{margin-top:16px}
 .lab{font-size:13px;color:var(--mute)}
-.read{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
-.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.big .num{font-size:clamp(44px,7vw,64px);font-weight:500;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.big .of{color:var(--mute);font-size:17px}
-.big .gr{margin-left:auto;font-size:clamp(32px,5vw,48px);font-weight:600;line-height:1;color:var(--acc2)}
-.gauge{position:relative;padding-top:6px}
-.track{position:relative;height:34px;border:1px solid var(--line);border-radius:6px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--line) calc(10% - 1px) 10%)}
-.zone{position:absolute;top:0;bottom:0;border-left:1px solid var(--ink);display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
-.zone:first-child{border-left:0}
-.zone b{font-size:13px;font-weight:600;background:var(--panel);padding:0 4px;border-radius:3px}
-.ptr{position:absolute;top:0;width:3px;height:48px;margin-left:-1.5px;background:var(--acc);border-radius:2px;transition:left .5s cubic-bezier(.2,.8,.2,1)}
-.ptr::after{content:"";position:absolute;top:-6px;left:-5px;border:6.5px solid transparent;border-top-color:var(--acc)}
-.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:16px;font-variant-numeric:tabular-nums}
-.prog{font-size:14px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
-</style>
-<main><div class="wrap" id="app">
-  <div class="panel" id="boot"><h2 style="font-size:22px">평가 데이터를 불러오는 중입니다</h2><p class="note" id="bootNote">잠시만 기다려 주세요.</p></div>
-</div></main>
+.nm{font-size:clamp(26px,3.4vw,34px);margin:4px 0 12px}
+.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 20px;margin:0}
+.meta div{border-top:1px solid var(--line);padding-top:6px}.meta dt{font-size:13px;color:var(--mute)}.meta dd{margin:0;font-weight:500}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px)}
+.sec>h2{font-size:21px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec>h2 .rn{color:var(--acc2);font-variant-numeric:tabular-nums}
+.sec>h2 small{font-size:14px;color:var(--mute);font-weight:500}
+.hint{margin:8px 0 14px;padding:10px 14px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
+.hint b{font-weight:600}
+details.ex{margin:0 0 14px;font-size:14px}
+details.ex summary{cursor:pointer;color:var(--acc2);font-weight:500;min-height:32px;display:flex;align-items:center}
+.exg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px}
+.exg>div{padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+.exg .bad{border-color:color-mix(in srgb,var(--acc2) 50%,var(--line))}.exg .good{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.exg b{display:block;font-size:13px;margin-bottom:4px}.exg .bad b{color:var(--acc2)}.exg .good b{color:var(--ok)}
 
-<style>
-.grp{margin:28px 0 10px;display:flex;align-items:baseline;gap:12px}
-.grp h2{font-size:22px}.grp span{color:var(--mute);font-size:14px}
-.item{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:10px 24px;padding:18px 0;border-top:1px solid var(--line)}
-.item:last-child{border-bottom:1px solid var(--line)}
-@media(max-width:820px){.item{grid-template-columns:minmax(0,1fr)}}
-.item h3{font-size:17px}.item p{margin:4px 0 0;color:var(--mute);font-size:14px}
-.item .w{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.sc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
-.sc button{position:relative;border:0;border-left:1px solid var(--line);background:none;min-height:56px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.sc button:first-child{border-left:0}
-.sc button:hover:not(:disabled){background:var(--soft)}
-.sc button[aria-checked=true]{background:var(--ink);color:var(--bg)}
-.sc button[aria-checked=true]::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--acc)}
-.sc button:disabled{cursor:default}
-.sc .n{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.sc .l{font-size:13px;opacity:.75;white-space:nowrap}
-.sc .ref{position:absolute;bottom:3px;right:4px;font-style:normal;font-size:10.5px;color:var(--acc2);font-weight:600}
-.sc button[aria-checked=true] .ref{color:var(--acc)}
-textarea,input[type=text],input[type=password],input[type=number],input[type=date],input[type=search],select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
-textarea{resize:vertical;min-height:96px;line-height:1.5}
-.cm{margin-top:8px;min-height:44px;height:44px}
-.fld{margin-top:18px}.fld label{display:block;font-weight:500;margin-bottom:6px}
-.bar{position:sticky;bottom:0;margin-top:24px;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
-.bar .st{margin-right:auto;color:var(--mute);font-size:14px}
+textarea,input[type=text],input[type=password],input[type=number],input[type=date],input[type=search],select{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.cr textarea,.cr input,.cr select{background:var(--cream)}
+textarea{resize:vertical;min-height:88px;line-height:1.5}
+textarea.sm{min-height:64px}
+input:disabled,textarea:disabled,select:disabled{opacity:.8;cursor:default}
+.fld{margin-top:14px}.fld label{display:block;font-weight:500;margin-bottom:6px}
+.fld label small{font-weight:400;color:var(--mute)}
+
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;vertical-align:bottom}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.c,th.c{text-align:center}
+.scroll{overflow-x:auto}
+.ftbl td{padding:6px 4px}.ftbl th{padding:6px 4px}
+.ftbl td.no{width:44px;color:var(--mute);font-variant-numeric:tabular-nums;padding-top:16px;text-align:center}
+.ro p{margin:0;white-space:pre-wrap}
+.ro td{font-size:15px}
+
 .btn{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
 .btn:disabled{opacity:.45;cursor:default}
-.lock{display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:10px;border:1px solid var(--acc);margin-bottom:16px;font-size:15px}
+.bar{position:sticky;bottom:0;margin-top:20px;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;z-index:2}
+.bar .st{margin-right:auto;color:var(--mute);font-size:14px}
+.lock{display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:10px;border:1px solid var(--acc);margin-bottom:16px;font-size:15px;background:var(--panel)}
 .lock::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
 .empty{text-align:center;padding:48px 16px}.empty h2{font-size:24px;margin-bottom:8px}.empty p{color:var(--mute);margin:0}
-</style>
 
-<style>
-.team{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
+@media(max-width:1000px){.side{position:static}}
+.ck{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.ck li{display:flex;gap:8px;align-items:flex-start}
+.ck li::before{content:"";flex:none;width:16px;height:16px;margin-top:3px;border-radius:4px;border:1.5px solid var(--line)}
+.ck li.on::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--panel)}
+.ck li.on{color:var(--mute)}
+.mini{font-size:13px}.mini td,.mini th{padding:5px 6px}
+.big{font-size:clamp(34px,5vw,46px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
+
+.team{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:900px){.team{grid-template-columns:minmax(0,1fr)}}
 .mlist{display:flex;flex-direction:column;gap:6px}
 .mlist button{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;cursor:pointer;min-height:44px}
@@ -118,25 +99,19 @@ textarea{resize:vertical;min-height:96px;line-height:1.5}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .chip{font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-</style>
 
-<style>
 .sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
 .sub button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
 .sub button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:12px;margin-bottom:16px}
-@media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats .dist{grid-column:1/-1}}
-.stat .v{font-size:clamp(28px,4vw,40px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
-.stat .v small{font-size:16px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2fr);gap:12px;margin-bottom:16px}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .dist{grid-column:1/-1}}
+.stat .v{font-size:clamp(26px,3.6vw,36px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat .v small{font-size:15px;color:var(--mute)}
 .mtr{height:6px;background:var(--soft);border-radius:3px;margin-top:10px;overflow:hidden}.mtr i{display:block;height:100%;background:var(--acc)}
-.dist .rows{display:grid;gap:6px;margin-top:8px}
-.dr{display:grid;grid-template-columns:28px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
-.dr .b{height:16px;background:var(--soft);border-radius:3px;overflow:hidden}.dr .b i{display:block;height:100%;background:var(--ink)}
+.dr{display:grid;grid-template-columns:64px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13.5px;margin-top:6px}
+.dr .b{position:relative;height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.dr .b i{display:block;height:100%;background:var(--ink)}
+.dr .b em{position:absolute;top:0;bottom:0;width:2px;background:var(--acc)}
 .dr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{font-size:13px;color:var(--mute);font-weight:500}
-td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td select{min-height:36px;padding:4px 8px;width:auto}
 .tblhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.tblhead h2{font-size:20px;margin-right:auto}
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
@@ -150,18 +125,34 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 .hits button:hover{background:var(--soft)}
 .picked{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 6px 0 12px;border:1px solid var(--ink);border-radius:8px}
 .picked button{border:0;background:none;cursor:pointer;color:var(--mute);min-height:36px;padding:0 8px}
-.itbl td{padding:6px 4px}.itbl input,.itbl select{min-height:40px;padding:6px 8px}
-.sum{font-variant-numeric:tabular-nums;font-weight:600}.sum.bad{color:var(--acc2)}
 .modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
 .modal[hidden]{display:none}
-.modal .panel{width:min(880px,100%)}
-.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-@media(max-width:640px){.cmp{grid-template-columns:minmax(0,1fr)}}
-.cmp h3{font-size:16px;margin:14px 0 4px}.cmp p{margin:0;white-space:pre-wrap;font-size:15px}
+.modal>.panel{width:min(1000px,100%)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;z-index:30;max-width:90vw}
 .toast[hidden]{display:none}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{font-size:17px;margin-bottom:4px}
+.tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--soft);font-weight:600}
+.warn{color:var(--acc2);font-weight:600}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><b>BYDA 인사평가</b><span id="cycle"></span></div>
+  <nav aria-label="화면">
+    <a href="#guide" data-v="guide" hidden>안내</a>
+    <a href="#self" data-v="self" hidden>내 자기평가</a>
+    <a href="#eval" data-v="eval" hidden>평가하기</a>
+    <a href="#admin" data-v="admin" hidden>인사 관리</a>
+  </nav>
+  <button class="btn ghost sm" data-act="pw" id="pwbtn" hidden>비밀번호 변경</button>
+  <button class="btn ghost sm" data-act="logout" id="logout" hidden>로그아웃</button>
+</div></header>
+<main><div class="wrap" id="app">
+  <div class="panel" id="boot"><h2 style="font-size:22px">불러오는 중입니다</h2><p class="note" id="bootNote">잠시만 기다려 주세요.</p></div>
+</div></main>
 <div class="modal" id="modal" hidden><div class="panel" id="mbody" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -169,9 +160,9 @@ td select{min-height:36px;padding:4px 8px;width:auto}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)에서 복사해 넣으세요. 공개되어도 되는 값입니다(보안은 firestore.rules가 담당).
+// Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)의 값. 공개되어도 되는 값입니다(보안은 firestore.rules가 담당).
 const FB_CONFIG={apiKey:'AIzaSyDm88vpKsavzt7tzMPz3iWTvXN6OTgFLyY',authDomain:'hr-byda.firebaseapp.com',projectId:'hr-byda',appId:'1:376110376548:web:da89201779af0ca45ae171'};
-// 로그인 ID를 Firebase가 요구하는 이메일 형식으로 바꿀 때 붙이는 내부용 도메인 (메일은 보내지 않음)
+// 로그인 ID를 Firebase가 요구하는 이메일 형식으로 바꿀 때 붙이는 도메인 (메일은 보내지 않음)
 const ID_DOMAIN='bydasensor.com';
 const toEmail=id=>String(id).trim().toLowerCase()+'@'+ID_DOMAIN;
 </script>
@@ -181,83 +172,231 @@ const toEmail=id=>String(id).trim().toLowerCase()+'@'+ID_DOMAIN;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o??null));
+
+// ── 평가 기준 (2026 자기평가 작성 매뉴얼 · 평가서 양식 기준) ──
 const ORG={'관리부':['경영관리팀','경영기획팀','재무팀'],'사업부':['영업팀','사업관리팀','사업제안팀'],'기술연구소':['개발1팀','개발2팀','연구지원팀'],'생산구매부':['생산팀','구매팀']};
-const SCALE=[[1,'미흡'],[2,'다소 미흡'],[3,'보통'],[4,'우수'],[5,'탁월']];
-const GR=['S','A','B','C','D'];
-const DEF={cycle:'2026년 정기 인사평가',period:'2026.01.01 ~ 2026.12.31',selfDue:'2026-12-18',leadDue:'2026-12-24',
- items:[
-  {id:'p1',cat:'성과',name:'업무 목표 달성도',desc:'연초 또는 배정된 업무 목표를 얼마나 달성했는가',w:25},
-  {id:'p2',cat:'성과',name:'업무 품질',desc:'결과물의 정확성·완성도, 재작업 빈도',w:20},
-  {id:'p3',cat:'성과',name:'일정·기한 준수',desc:'납기와 보고 기한을 지키고 지연 시 미리 공유했는가',w:15},
-  {id:'c1',cat:'역량',name:'직무 전문성',desc:'담당 직무에 필요한 지식·기술의 수준과 학습',w:12},
-  {id:'c2',cat:'역량',name:'협업·소통',desc:'부서 내외 협업, 정보 공유, 보고의 명확성',w:10},
-  {id:'c3',cat:'역량',name:'책임감·주도성',desc:'맡은 일을 끝까지 책임지고 스스로 개선점을 찾는가',w:10},
-  {id:'c4',cat:'역량',name:'문제 해결',desc:'문제의 원인을 파악하고 실행 가능한 대안을 내는가',w:8}],
- grades:[{g:'S',min:90},{g:'A',min:80},{g:'B',min:70},{g:'C',min:60},{g:'D',min:0}],roster:[]};
+const TYPES=['팀원','연구소 팀원','리더'];
+const TYPE_DESC={'팀원':'아래 두 구분 외 모든 직원','연구소 팀원':'기술연구소 개발1 · 2팀 팀원','리더':'팀장 · PM. 역량 ②는 조직 운영 · 리더십'};
+const KEYS=['perf','comp','att'],KN={perf:'성과',comp:'역량',att:'태도'};
+const TRAITS=[['능동성','시키기 전에 먼저 문제를 찾고 움직임. 필요한 일을 스스로 제안함'],['전문성','맡은 분야를 깊이 알고 꾸준히 배움. 결과의 품질을 책임짐'],['주인의식','내 일처럼 끝까지 책임짐. 회사 자원을 아끼고 약속을 지킴'],['상호협력','다른 팀 · 동료의 일을 돕고 공을 나눔. 조직 관점에서 판단함'],['열린소통','사실을 투명하게 공유하고 다른 의견을 존중함. 리스크를 미리 막기 위해 빠르게 공유함']];
+const MEANING=[[95,'S','탁월','기대를 크게 넘어 회사 차원의 성과'],[90,'A+','매우 우수','기대를 분명히 초과, 맡은 범위 밖까지 성과 확대'],[85,'A','우수','기대 초과, 결과 · 수치 · 기여가 구체적으로 입증'],[80,'B+','기대 충족 (상)','목표를 안정적으로 달성하고 일부 초과'],[75,'B','기대 충족','맡은 일을 제 수준으로 해냄'],[70,'C+','대체로 충족','결과는 냈으나 일부 보완 필요'],[65,'C','보완 필요','기대에 다소 못 미침'],[60,'D+','미흡','기대에 뚜렷이 못 미침'],[55,'D','매우 미흡','반복되는 문제'],[0,'F','부적합','직무 수행에 심각한 문제']];
+const BANDS=['90 ~ 100<br>S · A+','80 ~ 89<br>A · B+','70 ~ 79<br>B · C+','60 ~ 69<br>C · D+','60 미만<br>D · F'];
+const BEHAV=[
+ ['성과','',['목표를 크게 초과. 팀 · 회사 핵심 성과에 결정적으로 기여했고 수치로 입증됨','목표 달성 + 일부 초과. 결과 수치와 본인 기여가 분명함','목표를 대체로 달성. 일정 · 품질이 기대 수준이며 기여가 확인됨','일부 목표 미달 또는 일정 · 품질 문제 반복','주요 목표 미달. 결과 없음 또는 재작업 · 손실 발생']],
+ ['역량 ① 직무 전문성','공통',['팀의 기준이 되는 전문성. 다른 사람을 가르치고 새 기술을 도입함','맡은 영역을 독립 수행. 새로 익힌 기술을 업무에 적용','지시된 범위는 무리 없이 수행. 새 영역은 도움을 받아 처리','기본 업무에도 자주 지원 필요. 같은 실수 반복','직무 수행에 필요한 지식 · 기술 부족']],
+ ['역량 ② 업무 수행 · 문제해결','팀원',['어려운 문제를 스스로 정의하고 구조적으로 해결. 재발 방지까지 마련','막힌 문제를 주도적으로 풀고 대안 제시','정해진 절차로 해결. 막히면 적절히 도움 요청','문제를 늦게 알리거나 임시방편에 그침','문제를 방치하거나 회피']],
+ ['역량 ② 조직 운영 · 리더십','리더',['팀 목표를 명확히 세워 달성. 구성원 성장 사례가 있고 갈등을 먼저 해결함','업무 배분 · 일정 관리가 안정적. 정기 피드백 있음','기본 팀 관리 수행. 일부 업무 쏠림 · 소통 공백','목표 · 역할 불명확. 갈등 · 이탈 방치','팀 운영 실패로 성과 · 인력 손실']],
+ ['태도 (인재상 5개)','',['5개 인재상 모두 모범. 다른 사람이 따라 배울 만큼 조직 문화를 이끎','대부분 실천. 협업과 소통에 적극적','기본 자세 양호. 일부 항목 개선 여지','소극적. 협업 · 소통 문제가 반복 지적됨','규정 위반 또는 조직을 해치는 행동']]];
+const DIST=[['S','95 이상',3,'탁월'],['A+ ~ A','85 ~ 94.9',15,'우수 · 기대 초과'],['B+ ~ B','75 ~ 84.9',47,'기대 충족'],['C+ ~ C','65 ~ 74.9',25,'보완 필요'],['D+ ~ F','65 미만',10,'미흡 · 부적합']];
+const GRADES=MEANING.map(m=>m[1]);
+const DGROUP={S:0,'A+':1,A:1,'B+':2,B:2,'C+':3,C:3,'D+':4,D:4,F:4};
+const DEF={cycle:'2026 정기 인사평가',period:'2026.01.01 ~ 2026.12.31',selfFrom:'2026-11-23',selfDue:'2026-12-04',firstFrom:'2026-12-07',firstDue:'2026-12-18',secondFrom:'2026-12-21',secondDue:'2027-01-08',notice:'2027년 1월',roster:[]};
+
+// CALC-START (node로 검증: scratchpad의 calc_test.js)
+const W=t=>t==='리더'?{perf:.7,comp:.2,att:.1}:{perf:.6,comp:.2,att:.2};
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+// 엑셀 TRUNC(ROUND(x,6),1)과 같게: 소수 둘째 자리 이하 버림
+const trunc1=x=>Math.trunc(Number((Math.round(x*1e6)/1e6*10).toFixed(6)))/10;
+function gradeOf(fin,min){if(fin==null)return'';if(min!=null&&min<60&&fin>=60)return'D+';return MEANING.find(m=>fin>=m[0])[1]}
+// r: 대상자(roster 항목), f/s: 1·2차 평가 문서, pm: {perf,comp} 연구소 팀원 PM 점수
+function scoreOf(r,f,s,pm){const w=W(r?.type),r1={},s2={};
+ for(const k of KEYS){const own=num(f?.scores?.[k]),p=num(pm?.[k]);r1[k]=own==null?null:(r?.type==='연구소 팀원'&&k!=='att'&&p!=null?trunc1(p*.8+own*.2):own);s2[k]=num(s?.scores?.[k])}
+ const ws=o=>KEYS.every(k=>o[k]!=null)?trunc1(KEYS.reduce((a,k)=>a+w[k]*o[k],0)):null;
+ const w1=f?.submitted?ws(r1):null,w2=s?.submitted?ws(s2):null;
+ const fin=w1!=null&&w2!=null?trunc1(w1*.6+w2*.4):null;
+ const min=fin!=null?trunc1(Math.min(...KEYS.map(k=>r1[k]*.6+s2[k]*.4))):null;
+ return{w,r1,s2,w1,w2,fin,min,g:gradeOf(fin,min)}}
+// CALC-END
 
 let db=null,user=null,me=null,admin=false,view='self',aTab='prog',busy=false;
-let cfg=null,cfgOk=false,status={},mySelf=null,myLead=null,allSelf={},allLead={},finals={},names={};
-let dSelf=null,dLead={},sel=null,cfgD=null,rf=null;
-const memSubs={};
+let cfg=null,cfgOk=false,status={},mySelf=null,allSelf={},allFirst={},allSecond={},finals={},pmScores={},names={},lines={},linesOk=false,synced=false;
+let dSelf=null,dEval={},sel=null,cfgD=null,rf=null,af={name:'',id:'',pw:''};
+const subs={};
 
 const roster=()=>cfg?.roster||[];
 const nm=id=>id?(names[id]?.name||'이름 미확인'):'미지정';
-const blankS=()=>({scores:{},notes:{},achieve:'',goal:''});
-const blankL=()=>({scores:{},notes:{},strength:'',improve:'',comment:''});
-function calc(sc){let t=0,n=0;for(const it of cfg.items){const v=+((sc||{})[it.id]||0);if(v){n++;t+=v/5*(+it.w||0)}}return{t:Math.round(t*10)/10,n,N:cfg.items.length}}
-function gradeOf(t){const gs=[...cfg.grades].sort((a,b)=>b.min-a.min);for(const g of gs)if(t>=g.min)return g.g;return gs.at(-1)?.g||'-'}
-const wsum=items=>items.reduce((a,i)=>a+(+i.w||0),0);
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
+const isInt100=v=>/^\d{1,3}$/.test(String(v).trim())&&+v<=100;
+const fmtD=s=>s?String(s).replaceAll('-','.'):'-';
+function dayLabel(s){if(!s)return'-';const d=new Date(s+'T00:00:00');return isNaN(d)?s:`${d.getMonth()+1}.${d.getDate()}(${'일월화수목금토'[d.getDay()]})`}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3600)}
 function errMsg(e){return e?.code==='permission-denied'?'저장 권한이 없습니다. 이미 제출했거나 권한이 없는 항목입니다.':e?.code==='resource-exhausted'?'저장 공간이 가득 찼습니다.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
-const fmtD=s=>s?s.replaceAll('-','.'):'-';
-const leadOf=id=>{const r=roster().find(x=>x.id===id);return r?allLead[r.leader]?.evals?.[id]:null};
-
-function gauge(t){const gs=[...cfg.grades].sort((a,b)=>a.min-b.min);
- const z=gs.map((g,i)=>{const s=+g.min,e=gs[i+1]?+gs[i+1].min:100;return `<span class="zone" style="left:${s}%;width:${e-s}%"><b>${esc(g.g)}</b></span>`}).join('');
- return `<div class="gauge" aria-hidden="true"><div class="track">${z}</div><i class="ptr" style="left:${Math.min(100,Math.max(0,t))}%"></i><div class="ticks"><span>0</span><span>50</span><span>100점</span></div></div>`}
-function readout(sc,label){const c=calc(sc);const done=c.n===c.N;
- return `<div class="panel read"><div><div class="lab">${esc(label)}</div><div class="big"><span class="num">${c.t.toFixed(1)}</span><span class="of">/ 100점</span><span class="gr" title="산출 등급">${done?esc(gradeOf(c.t)):'—'}</span></div></div>${gauge(c.t)}<div class="prog">${c.n} / ${c.N} 항목 평가${done?' · 등급 산출 완료':' · 모든 항목을 평가하면 등급이 산출됩니다'}</div></div>`}
-function scale(ctx,it,val,lock,ref){return `<div class="sc" role="radiogroup" aria-label="${esc(it.name)}">${SCALE.map(([v,l])=>`<button type="button" role="radio" aria-checked="${+val===v}" data-ctx="${ctx}" data-item="${esc(it.id)}" data-v="${v}" ${lock?'disabled':''}><span class="n">${v}</span><span class="l">${l}</span>${+ref===v?'<em class="ref">본인</em>':''}</button>`).join('')}</div>`}
-function itemsHtml(ctx,d,lock,refSc){const cats=[...new Set(cfg.items.map(i=>i.cat))];
- return cats.map(cat=>{const its=cfg.items.filter(i=>i.cat===cat);return `<div class="grp"><h2>${esc(cat)}</h2><span>가중치 ${wsum(its)}%</span></div>`+its.map(it=>`<div class="item"><div><h3>${esc(it.name)} <span class="w">${+it.w||0}%</span></h3><p>${esc(it.desc)}</p></div><div>${scale(ctx,it,d.scores?.[it.id],lock,refSc?.[it.id])}<input type="text" class="cm" placeholder="근거·코멘트 (선택)" data-ctx="${ctx}" data-f="note:${esc(it.id)}" value="${esc(d.notes?.[it.id]||'')}" ${lock?'disabled':''}></div></div>`).join('')}).join('')}
-const area=(ctx,f,label,val,lock,ph)=>`<div class="fld"><label for="${ctx}-${f}">${label}</label><textarea id="${ctx}-${f}" data-ctx="${ctx}" data-f="${f}" placeholder="${ph}" ${lock?'disabled':''}>${esc(val||'')}</textarea></div>`;
 const empty=(h,p)=>`<div class="panel empty"><h2>${h}</h2><p>${p}</p></div>`;
+const fmt1=v=>v==null?'-':Number(v).toFixed(1);
+const pct=v=>Math.round(v*100)+'%';
 
+const rows=(n,f)=>Array.from({length:n},f);
+const blankS=()=>({perf:rows(5,()=>({goal:'',result:'',share:'',evidence:''})),comp:{expert:'',second:''},att:rows(3,()=>({trait:'',text:''})),regret:'',goal2027:'',selfScore:{perf:'',comp:'',att:''},selfWhy:{perf:'',comp:'',att:''},attach:rows(4,()=>({file:'',perfNo:'',what:''}))});
+const blankE=()=>({scores:{perf:'',comp:'',att:''},why:{perf:'',comp:'',att:''},opinion:'',promo:''});
+function normS(d){const b=blankS();d=clone(d)||{};return{...b,...d,perf:d.perf?.length?d.perf:b.perf,comp:{...b.comp,...d.comp},att:d.att?.length?d.att:b.att,selfScore:{...b.selfScore,...d.selfScore},selfWhy:{...b.selfWhy,...d.selfWhy},attach:d.attach?.length?d.attach:b.attach}}
+function normE(d){const b=blankE();d=clone(d)||{};return{...b,...d,scores:{...b.scores,...d.scores},why:{...b.why,...d.why}}}
+function setPath(o,p,v){const ks=p.split('.');let c=o;for(const k of ks.slice(0,-1))c=c[k];c[ks.at(-1)]=v}
+const comp2=t=>t==='리더'?['조직 운영 · 리더십','이끄는 것']:['업무 수행 · 문제해결','푸는 것'];
+
+// 입력 칸: ctx(self/e1/e2) + 경로(p)로 초안 객체에 바로 저장
+const inp=(ctx,p,v,lock,o={})=>`<input type="${o.type||'text'}" data-ctx="${ctx}" data-p="${p}" value="${esc(v)}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.type==='number'?'min="0" max="100" step="1" inputmode="numeric"':''} ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''}>`;
+const txa=(ctx,p,v,lock,o={})=>`<textarea data-ctx="${ctx}" data-p="${p}" ${o.id?`id="${o.id}"`:''} class="${o.cls||''}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''}>${esc(v)}</textarea>`;
+
+// ───────── 안내 ─────────
+function behavTable(type){const bs=BEHAV.filter(b=>!b[1]||b[1]==='공통'||!type||b[1]===(type==='리더'?'리더':'팀원'));
+ return `<div class="scroll"><table class="mini"><thead><tr><th>지표</th>${BANDS.map(b=>`<th>${b}</th>`).join('')}</tr></thead><tbody>${bs.map(b=>`<tr><td><b>${esc(b[0])}</b>${b[1]?`<br><span class="lab">${esc(b[1])}</span>`:''}</td>${b[2].map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function meaningTable(){return `<table class="mini"><thead><tr><th>점수</th><th>등급</th><th>의미</th></tr></thead><tbody>${MEANING.map((m,i)=>`<tr><td class="r">${i===0?'95 이상':m[0]===0?'55 미만':`${m[0]} ~ ${MEANING[i-1][0]-0.1}`}</td><td class="c"><b>${m[1]}</b></td><td><b>${m[2]}</b>. ${m[3]}</td></tr>`).join('')}</tbody></table>`}
+function vGuide(){const c=cfg,ev=admin||myTargets().length>0;
+ const steps=[['① 자기평가',`${dayLabel(c.selfFrom)} ~ ${dayLabel(c.selfDue)}`,'본인','올해 성과 · 역량 · 태도 작성, 자기 점수'],['② 1차 평가',`${dayLabel(c.firstFrom)} ~ ${dayLabel(c.firstDue)}`,'팀원: 팀장 및 PM<br>팀장 및 PM: 담당임원','사실 확인 후 지표별 채점'],['③ 2차 평가',`${dayLabel(c.secondFrom)} ~ ${dayLabel(c.secondDue)}`,'팀원: 담당임원<br>팀장 및 PM: 대표이사','사실 확인 후 지표별 채점'],['④ 확정 · 통보',esc(c.notice||''),'회사','최종 결과 확정, 개인별 통보'],['⑤ 이의신청','통보 후 5영업일 이내','본인','사유를 적어 경영관리팀장에게 메일로 신청']];
+ return `<div class="panel"><div class="lab">㈜바이다 경영관리팀 · 전 직원 안내</div><h1 class="nm">${esc(c.cycle)}</h1><p style="margin:0">처음 써 보는 분도 이 순서대로 따라 하면 됩니다. 평가 대상 기간은 <b>${esc(c.period)}</b>입니다.</p></div>
+ <section class="sec"><h2><span class="rn">01</span> 평가는 5단계로 진행됩니다</h2><div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>단계</th><th>기간</th><th>평가자</th><th>무엇을</th></tr></thead><tbody>${steps.map(s=>`<tr><td><b>${s[0]}</b></td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">모든 단계의 평가 내용은 이 사이트에서 경영관리팀으로만 전달됩니다. 이의신청은 메일로만 받습니다 (슬랙 · 구두 불가).</p></section>
+ <section class="sec"><h2><span class="rn">02</span> 내가 할 일</h2><div class="g2" style="margin-top:12px">
+ <div class="card"><span class="tag">01</span><h3 style="margin-top:8px">기본 정보 확인</h3><p class="note" style="margin:0">부서 · 구분 · 1차 평가자는 경영관리팀이 넣어 두었습니다. 다르면 경영관리팀장에게 알려 주세요.</p></div>
+ <div class="card"><span class="tag">02</span><h3 style="margin-top:8px">Ⅰ ~ Ⅵ 작성</h3><p class="note" style="margin:0">‘내 자기평가’에서 칸을 채우고 수시로 임시저장합니다. 막히면 각 칸의 ‘작성 예시’를 봅니다.</p></div>
+ <div class="card"><span class="tag">03</span><h3 style="margin-top:8px">${dayLabel(c.selfDue)}까지 제출</h3><p class="note" style="margin:0">오른쪽 확인 목록이 모두 채워지면 제출합니다. 제출 후에는 직접 고칠 수 없습니다.</p></div>
+ <div class="card"><span class="tag">04</span><h3 style="margin-top:8px">증빙은 zip 1개로</h3><p class="note" style="margin:0">첨부 자료가 있으면 2026평가_부서_성명_자기.zip으로 묶어 경영관리팀장에게 사내 메일로 보냅니다. 없어도 감점은 없습니다.</p></div></div></section>
+ <section class="sec"><h2><span class="rn">03</span> 성과 · 역량 · 태도, 세 가지를 따로 봅니다</h2><div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>지표</th><th>무엇을 보나</th><th>작성 칸</th><th class="r">팀원</th><th class="r">리더 (팀장 · PM)</th></tr></thead><tbody>
+ <tr><td><b>성과</b></td><td>무엇을, 얼마나 해냈나. 목표 대비 실적 · 수치 · 산출물</td><td>Ⅰ 주요 성과 3 ~ 5개</td><td class="r">60%</td><td class="r">70%</td></tr>
+ <tr><td><b>역량</b></td><td>그 결과를 어떻게 해냈나. ① 직무 전문성 ② 팀원: 업무 수행 · 문제해결 / 리더: 조직 운영 · 리더십</td><td>Ⅱ 사례 1 ~ 2개</td><td class="r">20%</td><td class="r">20%</td></tr>
+ <tr><td><b>태도</b></td><td>어떤 자세로 일했나. 인재상 5개를 행동으로 보여 준 사례</td><td>Ⅲ 사례 최대 3개</td><td class="r">20%</td><td class="r">10%</td></tr></tbody></table></div>
+ <p class="note">같은 일을 여러 칸에 겹쳐 쓰지 말고, 지표에 맞게 나눠 씁니다. 구분: ${TYPES.map(t=>`<b>${t}</b> — ${TYPE_DESC[t]}`).join(' · ')}</p></section>
+ <section class="sec"><h2><span class="rn">04</span> 인재상 5개 <small>태도는 이런 행동을 봅니다</small></h2><div class="g2" style="margin-top:12px">${TRAITS.map(t=>`<div class="card"><span class="tag">${t[0]}</span><p class="note" style="margin:8px 0 0;font-size:14px">${t[1]}</p></div>`).join('')}</div></section>
+ <section class="sec"><h2><span class="rn">05</span> 점수 기준 <small>100점 만점</small></h2><div class="layout" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);margin-top:12px"><div>${meaningTable()}</div><div><div class="lab" style="margin-bottom:6px">지표별 행동 기준 — 이 구간에 맞춰 점수를 줍니다</div>${behavTable()}<p class="note">70 ~ 79점 구간 안에서 75점 이상은 B, 70 ~ 74점은 C+. 근거 없이 높거나 낮게 주지 않습니다.</p></div></div></section>
+ ${ev?`<section class="sec"><h2><span class="rn">06</span> 평가자 안내 <small>평가자 전용 · 피평가자에게 전달하지 않습니다</small></h2>
+ <ul style="margin:12px 0 0;padding-left:20px;display:grid;gap:6px">
+ <li>평가하기 화면에서 피평가자의 자기평가(제출된 경우)를 읽고 사실을 확인한 뒤 지표별로 0 ~ 100점을 줍니다.</li>
+ <li><b>60점 미만 · 90점 이상</b>을 줄 때는 근거 칸에 구체 사례(언제 · 무엇을 · 결과)를 반드시 씁니다.</li>
+ <li><b>연구소 팀원</b>: 성과 · 역량은 PM 점수 80% + 1차 평가자 20%로 반영, 태도는 1차 평가자 100%. PM 점수는 경영관리팀이 옮겨 적습니다.</li>
+ <li>최종 점수 = 지표 점수 × 가중치 → <b>1차 60% + 2차 40%</b>. 소수 둘째 자리 이하는 버립니다 (예: 79.96 → 79.9점).</li>
+ <li>한 지표라도 60점 미만이면 최종 점수와 관계없이 D+ 이하. 등급은 회사 확정 전 참고값입니다.</li>
+ <li>평가일 현재 평가자가 평가합니다. 1.1 ~ 12.31 실적 전체를 봅니다 (조직 변경 전 업무 포함).</li>
+ <li>점수 · 등급 · 의견은 피평가자 포함 누구에게도 공유하지 않습니다. 통보는 회사 확정 후 경영관리팀이 합니다.</li></ul>
+ <div class="lab" style="margin:16px 0 6px">등급 분포 가이드 — 권장 비율 (강제 배분 아님)</div><table class="mini" style="max-width:560px"><thead><tr><th>등급</th><th>점수</th><th class="r">권장 비율</th><th>의미</th></tr></thead><tbody>${DIST.map(d=>`<tr><td><b>${d[0]}</b></td><td>${d[1]}</td><td class="r">${d[2]}%</td><td>${d[3]}</td></tr>`).join('')}</tbody></table></section>`:''}
+ <section class="sec"><h2><span class="rn">${ev?'07':'06'}</span> 자주 묻는 질문</h2><div class="g2" style="margin-top:12px">${[
+ ['구분이나 1차 평가자가 다르게 들어가 있어요','경영관리팀이 미리 넣어 둔 값입니다. 경영관리팀장에게 알려 주세요.'],
+ ['숫자로 쓸 성과가 없어요','건수 · 기간 · 횟수 · 오류 수처럼 셀 수 있는 것을 찾아 씁니다. "전 → 후"나 "목표 대비 실적"이 가장 잘 전달됩니다.'],
+ ['여럿이 함께 한 일은 어떻게 쓰나요?','내가 맡은 부분과 기여도(%)를 적습니다.'],
+ ['증빙 자료가 없으면 감점인가요?','아니요. 첨부는 선택이고, 없어도 감점은 없습니다.'],
+ ['연차 · 육아휴직을 쓴 게 평가에 영향이 있나요?','아니요. 법정 휴가 · 휴직 사용은 평가 근거로 쓰지 않습니다.'],
+ ['올해 중간에 팀이나 평가자가 바뀌었어요','평가일 현재의 평가자가 평가합니다. 올해 1.1 ~ 12.31 동안 한 일을 모두 성과 칸에 씁니다.'],
+ ['제출한 뒤에 고치고 싶어요','경영관리팀장에게 반려를 요청하면 다시 수정 · 제출할 수 있습니다.']].map(q=>`<div class="card"><h3 style="font-size:15.5px">Q. ${q[0]}</h3><p class="note" style="margin:4px 0 0;font-size:14px">${q[1]}</p></div>`).join('')}</div>
+ <p class="note">궁금한 점은 경영관리팀장에게 물어보세요.</p></section>`}
+
+// ───────── 자기평가 ─────────
+function selfChecks(d){const pf=d.perf.filter(p=>p.goal.trim()&&p.result.trim()).length,cp=[d.comp.expert,d.comp.second].filter(x=>x.trim()).length,at=d.att.filter(a=>a.trait&&a.text.trim()).length;
+ return[[`성과 3개 이상, 숫자로 (현재 ${pf}개)`,pf>=3],[`역량 사례 1 ~ 2개 (현재 ${cp}개)`,cp>=1],[`태도 사례 1 ~ 3개, 인재상 선택 (현재 ${at}개)`,at>=1&&!d.att.some(a=>a.text.trim()&&!a.trait)],['아쉬운 점 · 2027년 목표',!!(d.regret.trim()&&d.goal2027.trim())],['자기 점수 3칸 (0 ~ 100 정수)',KEYS.every(k=>isInt100(d.selfScore[k]))]]}
 function vSelf(){const r=roster().find(x=>x.id===me);
  if(!r)return empty('평가 대상자로 등록되어 있지 않습니다','경영관리팀 인사 담당자에게 문의해 주세요.'+(admin?' 인사 관리 → 대상자 관리에서 등록할 수 있습니다.':''));
- const d=dSelf||mySelf||blankS(),lock=!!mySelf?.submitted;
- return `<div class="hero"><div class="panel who"><div class="lab">${esc(cfg.cycle)} · 자기평가</div><h1>${esc(nm(me))}</h1><dl class="meta"><dt>소속</dt><dd>${esc(r.dept)} ${esc(r.team)}</dd><dt>직위</dt><dd>${esc(r.pos||'-')}</dd><dt>1차 평가자</dt><dd>${esc(nm(r.leader))}</dd><dt>평가 기간</dt><dd>${esc(cfg.period)}</dd><dt>제출 기한</dt><dd>${fmtD(cfg.selfDue)}</dd></dl></div>${readout(d.scores,'자기평가 환산 점수')}</div>
- ${lock?`<div class="lock">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. 수정이 필요하면 경영관리팀에 반려를 요청해 주세요.</div>`:''}
- <div class="panel">${itemsHtml('self',d,lock)}${area('self','achieve','올해의 주요 성과 *',d.achieve,lock,'담당 업무와 결과를 구체적으로 적어 주세요 (수치, 산출물, 기여도 등)')}${area('self','goal','아쉬운 점과 내년 목표',d.goal,lock,'보완하고 싶은 점, 내년에 도전할 목표나 필요한 지원')}</div>
- ${lock?'':`<div class="bar"><span class="st">${dSelf?'저장하지 않은 변경 사항이 있습니다':mySelf?'임시저장됨':'아직 저장하지 않았습니다'}</span><button class="btn ghost" data-act="saveSelf" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitSelf" ${busy?'disabled':''}>제출하기</button></div>`}`}
+ const d=dSelf||normS(mySelf),lock=!!mySelf?.submitted,t=r.type||'팀원',w=W(t),C='self',[c2,c2s]=comp2(t),ck=selfChecks(d);
+ const info=`<div class="panel"><div class="lab">${esc(cfg.cycle)} · 자기평가서 · ${esc(cfg.period)} 실적 기준</div><h1 class="nm">${esc(nm(me))}</h1>
+ <dl class="meta"><div><dt>부서 · 팀</dt><dd>${esc(r.dept)} ${esc(r.team)}</dd></div><div><dt>직급</dt><dd>${esc(r.pos||'-')}</dd></div><div><dt>구분</dt><dd>${esc(t)}</dd></div><div><dt>입사일</dt><dd>${fmtD(r.hired)}</dd></div><div><dt>1차 평가자</dt><dd>${esc(nm(r.first))}</dd></div><div><dt>제출 기한</dt><dd>${dayLabel(cfg.selfDue)}</dd></div></dl>
+ <p class="note">부서 · 구분 · 1차 평가자는 경영관리팀이 넣어 둔 값입니다. 다르면 고치지 말고 경영관리팀장에게 알려 주세요.</p></div>`;
+ const s1=`<section class="sec cr"><h2><span class="rn">Ⅰ</span> 성과 <small>주요 성과 3 ~ 5개 (더 있으면 7개까지) · 가중치 ${pct(w.perf)}</small></h2>
+ <div class="hint"><b>성과 = 올해 무엇을, 얼마나 해냈나 (결과).</b> 목표 대비 결과를 숫자로 (기간 · 건수 · 금액 · 품질). 여럿이 함께 한 일은 내 역할과 기여도(%)를 분명히.</div>
+ <details class="ex"><summary>작성 예시 보기</summary><div class="exg"><div class="bad"><b>✕ 안좋은 예 — 판단할 근거가 없음</b>레이더 개발을 열심히 함</div><div class="good"><b>○ 좋은 예 — 무엇을 · 얼마나 · 내 역할 · 근거</b>레이더 v2 펌웨어 신호처리 모듈 단독 개발 (기여 70%). 탐지율 95% → 98.5%, 오탐 12% → 4%. 근거: 시험성적서</div></div></details>
+ <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th style="min-width:180px">목표 · 과제</th><th style="min-width:240px">결과 (수치 · 산출물)</th><th style="width:96px">본인 기여도(%)</th><th style="min-width:150px">근거 자료 (첨부 파일명)</th></tr></thead><tbody>
+ ${d.perf.map((p,i)=>`<tr><td class="no">${i+1}</td><td>${txa(C,`perf.${i}.goal`,p.goal,lock,{cls:'sm',ph:i===0?'예) 가평군 긴급차량우선신호 S/W 1차 납품':'',aria:`성과 ${i+1} 목표 · 과제`})}</td><td>${txa(C,`perf.${i}.result`,p.result,lock,{cls:'sm',ph:i===0?'예) 6월 납품 완료. 검수 결함 3건 → 0건 (2주 내 수정)':'',aria:`성과 ${i+1} 결과`})}</td><td>${inp(C,`perf.${i}.share`,p.share,lock,{type:'number',ph:i===0?'70':'',aria:`성과 ${i+1} 기여도`})}</td><td>${inp(C,`perf.${i}.evidence`,p.evidence,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`성과 ${i+1} 근거 자료`})}</td></tr>`).join('')}
+ </tbody></table></div>${!lock&&d.perf.length<7?`<button class="btn ghost sm" data-act="addPerf" style="margin-top:8px">+ 성과 칸 추가 (${d.perf.length}/7)</button>`:''}</section>`;
+ const s2=`<section class="sec cr"><h2><span class="rn">Ⅱ</span> 역량 <small>사례 1 ~ 2개 · 가중치 ${pct(w.comp)}</small></h2>
+ <div class="hint"><b>역량 = 그 결과를 어떻게 해냈나.</b> 상황 → 내가 한 일 → 결과 · 배운 점 순서로. 성과 칸의 결과를 반복하지 말고, 해낸 방법을 씁니다.</div>
+ <details class="ex"><summary>작성 예시 보기</summary><div class="exg"><div class="good"><b>① 직무 전문성 (아는 것)</b>다중 표적 분리 알고리즘을 새로 익혀 적용 → 근접 차량 오검지 30% 감소, 사내 세미나 1회</div><div class="good"><b>${t==='리더'?'② 조직 운영 · 리더십 (이끄는 것)':'② 업무 수행 · 문제해결 (푸는 것)'}</b>${t==='리더'?'팀 업무를 주간 단위로 재배분하고 1:1 피드백을 정례화 → 일정 지연 건수 절반으로 감소, 신규 입사자 3개월 내 독립 수행':'현장 오탐 원인을 로그 분석으로 찾아 필터 조건 추가 → 같은 민원 재발 0건'}</div></div></details>
+ <div class="fld"><label for="c-ex">① 직무 전문성 <small>아는 것</small></label>${txa(C,'comp.expert',d.comp.expert,lock,{id:'c-ex',ph:'예) 레이더 신호처리 알고리즘을 새로 익혀 오탐률 12% → 4%, 사내 공유 세미나 1회'})}</div>
+ <div class="fld"><label for="c-2">② ${c2} <small>${c2s}</small></label>${txa(C,'comp.second',d.comp.second,lock,{id:'c-2',ph:t==='리더'?'예) 팀 목표를 분기별로 나눠 배분하고 정기 피드백으로 구성원 성장을 지원한 사례':'예) 현장 설치 일정이 2주 밀린 상황에서 공정을 나눠 병행 진행, 납기 준수한 사례'})}</div></section>`;
+ const s3=`<section class="sec cr"><h2><span class="rn">Ⅲ</span> 태도 <small>인재상 실천 사례 최대 3개 · 가중치 ${pct(w.att)}</small></h2>
+ <div class="hint"><b>태도 = 어떤 자세로 일했나.</b> 협업 · 지원 · 개선 제안 등 조직에 기여한 행동. 인재상을 고르고 사례를 씁니다. 칸을 다 채우지 않아도 됩니다.</div>
+ <div class="scroll"><table class="ftbl"><thead><tr><th style="width:150px">인재상 (선택)</th><th>사례</th></tr></thead><tbody>
+ ${d.att.map((a,i)=>`<tr><td><select data-ctx="${C}" data-p="att.${i}.trait" aria-label="태도 ${i+1} 인재상" ${lock?'disabled':''}><option value="">선택</option>${TRAITS.map(x=>`<option ${a.trait===x[0]?'selected':''}>${x[0]}</option>`).join('')}</select></td><td>${txa(C,`att.${i}.text`,a.text,lock,{cls:'sm',ph:i===0?'예) 타 팀 장비 이슈를 먼저 파악해 공유하고 해결까지 지원한 사례':'',aria:`태도 ${i+1} 사례`})}</td></tr>`).join('')}
+ </tbody></table></div><p class="note">${TRAITS.map(x=>`<b>${x[0]}</b> ${x[1].split('.')[0]}`).join(' · ')}</p></section>`;
+ const s4=`<section class="sec cr"><h2><span class="rn">Ⅳ</span> 추가 서술 <small>올해를 돌아보고 내년을 준비합니다</small></h2>
+ <div class="fld"><label for="s-rg">아쉬운 점 · 개선할 점 <small>본인 업무 기준으로, 아쉬웠던 점과 어떻게 고칠지</small></label>${txa(C,'regret',d.regret,lock,{id:'s-rg'})}</div>
+ <div class="fld"><label for="s-gl">2027년 목표 <small>정량(수치) · 정성(자격 · 교육 · 개선) 무관, 구체적으로</small></label>${txa(C,'goal2027',d.goal2027,lock,{id:'s-gl',ph:'예) 출하 후 불량 0.8% → 0.5% / 상반기 내 정보처리기사 자격 취득, 하반기 팀 내 기술 공유 1회'})}</div></section>`;
+ const s5=`<section class="sec cr"><h2><span class="rn">Ⅴ</span> 자기 점수 <small>지표마다 0 ~ 100점 정수</small></h2>
+ <div class="hint"><b>참고값입니다.</b> 평가자 점수와 비교하는 값으로, 최종 점수에 들어가지 않습니다. 아래 점수 기준과 ‘안내’의 지표별 행동 기준을 보고 매깁니다.</div>
+ <div class="scroll"><table class="ftbl"><thead><tr><th style="width:90px">지표</th><th style="width:110px">자기 점수</th><th>점수를 준 이유 (한 줄)</th></tr></thead><tbody>
+ ${KEYS.map(k=>`<tr><td style="padding-top:16px"><b>${KN[k]}</b></td><td>${inp(C,`selfScore.${k}`,d.selfScore[k],lock,{type:'number',aria:`${KN[k]} 자기 점수`})}</td><td>${inp(C,`selfWhy.${k}`,d.selfWhy[k],lock,{aria:`${KN[k]} 점수 이유`})}</td></tr>`).join('')}
+ </tbody></table></div><details class="ex" style="margin-top:12px"><summary>점수 기준 보기</summary>${meaningTable()}<div style="margin-top:12px">${behavTable(t)}</div></details></section>`;
+ const s6=`<section class="sec cr"><h2><span class="rn">Ⅵ</span> 첨부 자료 <small>선택 · 없어도 감점 없음</small></h2>
+ <div class="hint">증빙이 있으면 파일명 앞에 성과 No를 붙이고 (예: 01_검수확인서.pdf), 파일을 <b>zip 1개</b>(2026평가_부서_성명_자기.zip)로 묶어 <b>경영관리팀장에게 사내 메일</b>로 보냅니다. 이 표에는 목록만 적습니다. 고객 개인정보 · 대외비 원본은 넣지 마세요 (필요한 부분만 캡처 · 요약).</div>
+ <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th>파일명</th><th style="width:120px">관련 성과 No</th><th>무엇을 보여주나</th></tr></thead><tbody>
+ ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${inp(C,`attach.${i}.what`,a.what,lock,{ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td></tr>`).join('')}
+ </tbody></table></div><p class="note">넣으면 좋은 자료: 검수확인서 · 시험성적서 · 계약서 · 결과 보고서 · 수치 집계표 · 칭찬 메일</p></section>`;
+ const side=`<aside class="side"><div class="panel"><div class="lab">제출 전 확인</div><ul class="ck">${ck.map(c=>`<li class="${c[1]?'on':''}">${esc(c[0])}</li>`).join('')}</ul>
+ <p class="note">제출하면 경영관리팀으로 전달되고, 1차 평가자가 사실 확인에 씁니다. 제출 후에는 직접 고칠 수 없습니다.</p></div>
+ <div class="panel"><div class="lab">가중치 (${esc(t)})</div><table class="mini" style="margin-top:6px"><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td></tr>`).join('')}</tbody></table></div></aside>`;
+ return `${lock?`<div class="lock">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. 수정이 필요하면 경영관리팀장에게 반려를 요청해 주세요.</div>`:''}${info}
+ <div class="layout" style="margin-top:16px"><div>${s1}${s2}${s3}${s4}${s5}${s6}
+ ${lock?'':`<div class="bar"><span class="st">${dSelf?'저장하지 않은 변경 사항이 있습니다':mySelf?'임시저장됨':'아직 저장하지 않았습니다'}</span><button class="btn ghost" data-act="saveSelf" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitSelf" ${busy?'disabled':''}>제출하기</button></div>`}</div>${side}</div>`}
 
-function vTeam(){const ms=roster().filter(r=>r.leader===me);
- if(!ms.length)return empty('평가할 팀원이 없습니다','1차 평가자로 지정된 팀원이 있으면 여기에 표시됩니다.');
- if(!sel||!ms.some(m=>m.id===sel))sel=ms[0].id;
- const list=ms.map(m=>{const e=myLead?.evals?.[m.id];return `<button data-act="pick" data-id="${esc(m.id)}" aria-current="${m.id===sel}"><b>${esc(nm(m.id))}</b><small>${esc(m.team)} · ${esc(m.pos||'-')}</small><div class="chips"><span class="chip ${status[m.id]?.self?'on':''}">자기평가 ${status[m.id]?.self?'제출':'미제출'}</span><span class="chip ${e?.submitted?'on':''}">1차 ${e?.submitted?'완료':e?'작성 중':'미작성'}</span></div></button>`}).join('');
- const m=ms.find(x=>x.id===sel),saved=myLead?.evals?.[sel],d=dLead[sel]||saved||blankL(),lock=!!saved?.submitted,se=allSelf[sel];
- const selfBox=se?.submitted?`<div class="panel" style="margin-bottom:16px"><div class="lab">팀원 자기평가 · 환산 ${calc(se.scores).t.toFixed(1)}점</div><div class="cmp"><div><h3>주요 성과</h3><p>${esc(se.achieve||'-')}</p></div><div><h3>아쉬운 점과 내년 목표</h3><p>${esc(se.goal||'-')}</p></div></div><p class="note">눈금의 ‘본인’ 표시는 팀원이 스스로 매긴 점수입니다.</p></div>`:`<p class="note" style="margin:0 0 12px">${status[sel]?.self?'팀원이 자기평가를 제출했지만, 현재 권한으로는 내용을 열람할 수 없습니다.':'팀원이 아직 자기평가를 제출하지 않았습니다.'}</p>`;
- return `<div class="team"><div><div class="lab" style="margin-bottom:8px">내 팀원 ${ms.length}명 · 1차 평가 기한 ${fmtD(cfg.leadDue)}</div><div class="mlist">${list}</div></div><div>
- <div class="hero" style="grid-template-columns:minmax(0,1fr)">${readout(d.scores,esc(nm(sel))+' · 1차 평가 환산 점수')}</div>${selfBox}
- ${lock?`<div class="lock">1차 평가를 제출했습니다. 수정이 필요하면 경영관리팀에 요청해 주세요.</div>`:''}
- <div class="panel">${itemsHtml('lead',d,lock,se?.submitted?se.scores:null)}${area('lead','strength','강점',d.strength,lock,'이 팀원이 올해 잘한 점')}${area('lead','improve','보완점',d.improve,lock,'성장을 위해 보완이 필요한 점')}${area('lead','comment','종합 의견 *',d.comment,lock,'평가 등급의 근거가 되는 종합 의견')}</div>
- ${lock?'':`<div class="bar"><span class="st">${dLead[sel]?'저장하지 않은 변경 사항이 있습니다':saved?'임시저장됨':'아직 저장하지 않았습니다'}</span><button class="btn ghost" data-act="saveLead" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitLead" ${busy?'disabled':''}>제출하기</button></div>`}</div></div>`}
+// 제출된 자기평가 읽기 전용 보기 (평가자 · 관리자)
+function selfRead(d,r){d=normS(d);const t=r?.type||'팀원',[c2]=comp2(t),p=s=>`<p>${esc(s)||'<span class="lab">-</span>'}</p>`;
+ return `<div class="ro"><section class="sec"><h2><span class="rn">Ⅰ</span> 성과</h2><div class="scroll"><table class="stack"><thead><tr><th>No</th><th>목표 · 과제</th><th>결과</th><th class="r">기여도</th><th>근거</th></tr></thead><tbody>${d.perf.filter(x=>x.goal||x.result).map((x,i)=>`<tr><td>${i+1}</td><td>${p(x.goal)}</td><td>${p(x.result)}</td><td class="r">${x.share!==''?esc(x.share)+'%':'-'}</td><td>${p(x.evidence)}</td></tr>`).join('')||'<tr><td colspan="5" class="lab">작성 내용 없음</td></tr>'}</tbody></table></div></section>
+ <section class="sec"><h2><span class="rn">Ⅱ</span> 역량</h2><div class="fld"><div class="lab">① 직무 전문성</div>${p(d.comp.expert)}</div><div class="fld"><div class="lab">② ${c2}</div>${p(d.comp.second)}</div></section>
+ <section class="sec"><h2><span class="rn">Ⅲ</span> 태도</h2>${d.att.filter(a=>a.trait||a.text).map(a=>`<div class="fld"><span class="tag">${esc(a.trait||'미선택')}</span>${p(a.text)}</div>`).join('')||'<p class="note">작성 내용 없음</p>'}</section>
+ <section class="sec"><h2><span class="rn">Ⅳ</span> 추가 서술</h2><div class="fld"><div class="lab">아쉬운 점 · 개선할 점</div>${p(d.regret)}</div><div class="fld"><div class="lab">2027년 목표</div>${p(d.goal2027)}</div></section>
+ <section class="sec"><h2><span class="rn">Ⅴ</span> 자기 점수 <small>참고값</small></h2><table><tbody>${KEYS.map(k=>`<tr><td style="width:80px"><b>${KN[k]}</b></td><td class="r" style="width:60px">${esc(d.selfScore[k]||'-')}</td><td>${p(d.selfWhy[k])}</td></tr>`).join('')}</tbody></table></section>
+ ${d.attach.some(a=>a.file)?`<section class="sec"><h2><span class="rn">Ⅵ</span> 첨부 자료 목록 <small>파일은 경영관리팀이 보관</small></h2><table><tbody>${d.attach.filter(a=>a.file).map(a=>`<tr><td>${esc(a.file)}</td><td>성과 ${esc(a.perfNo||'-')}</td><td>${esc(a.what)}</td></tr>`).join('')}</tbody></table></section>`:''}</div>`}
 
+// ───────── 평가하기 (1차 · 2차) ─────────
+const myTargets=()=>me?roster().filter(r=>r.first===me||r.second===me):[];
+function stChip(id,k,doc){const done=status[id]?.[k],label={self:'자기평가',first:'1차',second:'2차'}[k];return `<span class="chip ${done?'on':''}">${label} ${done?'제출':k==='self'?'미제출':doc?'작성 중':'미작성'}</span>`}
+function evalForm(ctx,r){const e2=ctx==='e2',saved=(e2?allSecond:allFirst)[r.id],d=dEval[ctx+':'+r.id]||normE(saved),lock=!!saved?.submitted,t=r.type||'팀원',w=W(t),se=allSelf[r.id],f1=allFirst[r.id];
+ if(e2&&!status[r.id]?.first&&!admin)return `<section class="sec"><h2><span class="rn">Ⅱ</span> 2차 평가</h2><p class="note">1차 평가가 제출되면 작성할 수 있습니다.</p></section>`;
+ const sc=r=>se?.submitted?esc(normS(se).selfScore[r]||'-'):'-';
+ const ws=KEYS.every(k=>num(d.scores[k])!=null)?trunc1(KEYS.reduce((a,k)=>a+w[k]*num(d.scores[k]),0)):null;
+ const lab=t==='연구소 팀원'&&!e2;
+ return `<section class="sec cr"><h2><span class="rn">${e2?'Ⅱ':'Ⅰ'}</span> ${e2?'2차':'1차'} 평가 <small>지표별 채점 (0 ~ 100점)${e2?' · 1차 점수를 참고해 팀 간 형평을 점검하며 채점':''}</small></h2>
+ ${lock?`<div class="lock">${e2?'2차':'1차'} 평가를 제출했습니다. 수정이 필요하면 경영관리팀장에게 요청해 주세요.</div>`:''}
+ <div class="hint"><b>60점 미만 · 90점 이상</b>은 근거 칸에 구체 사례(언제 · 무엇을 · 결과)를 반드시 씁니다.${lab?' <b>연구소 팀원</b>: 성과 · 역량은 PM 점수 80% + 이 점수 20%로 반영되고, 태도는 이 점수 100%입니다. PM 점수는 경영관리팀이 넣습니다.':''}</div>
+ <div class="scroll"><table class="ftbl"><thead><tr><th style="width:70px">지표</th><th class="r" style="width:64px">가중치</th><th class="r" style="width:80px">자기 점수<br>(참고)</th>${e2?'<th class="r" style="width:80px">1차 점수<br>(참고)</th>':''}<th style="width:110px">점수</th><th>근거</th></tr></thead><tbody>
+ ${KEYS.map(k=>`<tr><td style="padding-top:16px"><b>${KN[k]}</b></td><td class="r" style="padding-top:16px">${pct(w[k])}</td><td class="r" style="padding-top:16px">${sc(k)}</td>${e2?`<td class="r" style="padding-top:16px">${f1?.submitted?esc(admin?fmt1(scoreOf(r,f1,null,pmScores[r.id]).r1[k]):f1.scores?.[k]):'-'}</td>`:''}<td>${inp(ctx,`scores.${k}`,d.scores[k],lock,{type:'number',aria:`${KN[k]} 점수`})}</td><td>${inp(ctx,`why.${k}`,d.why[k],lock,{ph:'60 미만 · 90 이상이면 필수',aria:`${KN[k]} 근거`})}</td></tr>`).join('')}
+ <tr><td colspan="${e2?4:3}" style="padding-top:12px"><b>가중 점수</b> <span class="lab">(자동 · 점수 × 가중치)</span></td><td class="r" style="padding-top:12px"><b class="big" style="font-size:22px">${fmt1(ws)}</b></td><td style="padding-top:14px">${ws!=null?`<span class="lab">참고 등급</span> <b>${gradeOf(ws,Math.min(...KEYS.map(k=>num(d.scores[k]))))}</b>`:''}</td></tr>
+ </tbody></table></div>
+ <div class="fld"><label for="${ctx}-op">${e2?'2차':'1차'} 종합 의견</label>${txa(ctx,'opinion',d.opinion,lock,{id:ctx+'-op'})}</div>
+ <div class="fld" style="max-width:420px"><label for="${ctx}-pr">${e2?'2차':'1차'} 승진 · 특진 추천 <small>승진대상자 · 특진 검토 대상자일 때만</small></label><select id="${ctx}-pr" data-ctx="${ctx}" data-p="promo" ${lock?'disabled':''}><option value="">해당 없음</option><option value="Y" ${d.promo==='Y'?'selected':''}>Y — 추천</option><option value="N" ${d.promo==='N'?'selected':''}>N — 추천하지 않음</option></select></div>
+ <details class="ex" style="margin-top:14px"><summary>채점 가이드 — 지표별 행동 기준</summary>${behavTable(t)}<p class="note">75점 이상 B · 70 ~ 74점 C+. 근거 없이 높거나 낮게 주지 않습니다.</p></details>
+ ${lock?'':`<div class="bar"><span class="st">${dEval[ctx+':'+r.id]?'저장하지 않은 변경 사항이 있습니다':saved?'임시저장됨':'아직 저장하지 않았습니다'}</span><button class="btn ghost" data-act="saveEval" data-ctx="${ctx}" ${busy?'disabled':''}>임시저장</button><button class="btn" data-act="submitEval" data-ctx="${ctx}" ${busy?'disabled':''}>제출하기</button></div>`}</section>`}
+function vEval(){const ts=myTargets();if(!ts.length)return empty('평가할 대상자가 없습니다','1차 또는 2차 평가자로 지정된 대상자가 있으면 여기에 표시됩니다.');
+ if(!sel||!ts.some(x=>x.id===sel))sel=ts[0].id;
+ const list=ts.map(m=>`<button data-act="pick" data-id="${esc(m.id)}" aria-current="${m.id===sel}"><b>${esc(nm(m.id))}</b><small>${esc(m.team)} · ${esc(m.pos||'-')} · ${esc(m.type||'팀원')} · ${m.first===me?'1차':''}${m.first===me&&m.second===me?' · ':''}${m.second===me?'2차':''}</small><div class="chips">${stChip(m.id,'self',1)}${m.first===me?stChip(m.id,'first',allFirst[m.id]):''}${m.second===me?stChip(m.id,'second',allSecond[m.id]):''}</div></button>`).join('');
+ const r=ts.find(x=>x.id===sel),se=allSelf[r.id];
+ const head=`<div class="panel"><div class="lab">${esc(cfg.cycle)} · ${r.first===me?`1차 평가 기한 ${dayLabel(cfg.firstDue)}`:''}${r.first===me&&r.second===me?' · ':''}${r.second===me?`2차 평가 기한 ${dayLabel(cfg.secondDue)}`:''}</div><h1 class="nm">${esc(nm(r.id))}</h1><dl class="meta"><div><dt>부서 · 팀</dt><dd>${esc(r.dept)} ${esc(r.team)}</dd></div><div><dt>직급</dt><dd>${esc(r.pos||'-')}</dd></div><div><dt>구분</dt><dd>${esc(r.type||'팀원')}</dd></div><div><dt>입사일</dt><dd>${fmtD(r.hired)}</dd></div><div><dt>1차 평가자</dt><dd>${esc(nm(r.first))}</dd></div><div><dt>2차 평가자</dt><dd>${esc(nm(r.second))}</dd></div></dl></div>`;
+ const selfBox=se?.submitted?`<details class="panel" open style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;font-size:18px">피평가자 자기평가 <span class="lab">(${new Date(se.submittedAt).toLocaleDateString('ko-KR')} 제출 · 읽기 전용)</span></summary><div style="margin-top:12px">${selfRead(se,r)}</div></details>`:`<div class="panel" style="margin-top:16px"><p class="note" style="margin:0">${status[r.id]?.self?'자기평가가 제출되었습니다. 불러오는 중입니다…':'피평가자가 아직 자기평가를 제출하지 않았습니다. 제출되면 이곳에서 읽을 수 있습니다.'}</p></div>`;
+ const f1Box=r.second===me&&allFirst[r.id]?.submitted&&r.first!==me?`<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;font-size:18px">1차 평가 내용 <span class="lab">(참고)</span></summary>${evalRead(allFirst[r.id],r)}</details>`:'';
+ return `<div class="team"><div><div class="lab" style="margin-bottom:8px">내 평가 대상 ${ts.length}명</div><div class="mlist">${list}</div></div><div>${head}${selfBox}${f1Box}
+ ${r.first===me?`<div style="margin-top:16px">${evalForm('e1',r)}</div>`:''}${r.second===me?`<div style="margin-top:16px">${evalForm('e2',r)}</div>`:''}</div></div>`}
+function evalRead(e,r,pm){if(!e)return'<p class="note">작성 내용 없음</p>';const w=W(r?.type);
+ return `<table style="margin-top:10px"><thead><tr><th>지표</th><th class="r">가중치</th><th class="r">점수</th>${pm?'<th class="r">PM 점수</th>':''}<th>근거</th></tr></thead><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td><td class="r">${esc(e.scores?.[k]??'-')}</td>${pm?`<td class="r">${k==='att'?'-':esc(pm[k]??'-')}</td>`:''}<td>${esc(e.why?.[k]||'')}</td></tr>`).join('')}</tbody></table>
+ <div class="fld"><div class="lab">종합 의견</div><p style="margin:0;white-space:pre-wrap">${esc(e.opinion||'-')}</p></div><div class="fld"><div class="lab">승진 · 특진 추천</div><p style="margin:0">${e.promo==='Y'?'Y — 추천':e.promo==='N'?'N':'해당 없음'}</p></div><p class="note">${e.submitted?`${new Date(e.submittedAt).toLocaleDateString('ko-KR')} 제출`:'작성 중 (미제출)'}</p>`}
+
+// ───────── 인사 관리 ─────────
 function vAdmin(){const tabs=[['prog','진행 현황'],['acct','계정 관리'],['roster','대상자 관리'],['cfg','평가 설정']];
- const head=`<div class="sub">${tabs.map(([k,l])=>`<button data-act="atab" data-k="${k}" aria-pressed="${aTab===k}">${l}</button>`).join('')}</div>`;
- return head+(aTab==='prog'?aProg():aTab==='acct'?aAcct():aTab==='roster'?aRoster():aCfg())}
-let af={name:'',id:'',pw:''};
+ return `<div class="sub">${tabs.map(([k,l])=>`<button data-act="atab" data-k="${k}" aria-pressed="${aTab===k}">${l}</button>`).join('')}</div>`+(aTab==='prog'?aProg():aTab==='acct'?aAcct():aTab==='roster'?aRoster():aCfg())}
+function progRows(){return roster().map(r=>{const s=allSelf[r.id],f=allFirst[r.id],e=allSecond[r.id],sc=scoreOf(r,f,e,pmScores[r.id]);return{r,s,f,e,sc,fin:finals[r.id]?.g||''}})}
+const stTxt=(d)=>d?.submitted?'제출':d?'작성 중':'미작성';
+function aProg(){const R=progRows(),n=R.length;if(!n)return empty('등록된 평가 대상자가 없습니다','대상자 관리에서 임직원을 추가해 주세요.');
+ const cS=R.filter(x=>x.s?.submitted).length,c1=R.filter(x=>x.f?.submitted).length,c2=R.filter(x=>x.e?.submitted).length;
+ const cnt=[0,0,0,0,0];let m=0;R.forEach(x=>{const g=x.fin||x.sc.g;if(g){cnt[DGROUP[g]]++;m++}});const mx=Math.max(1,...cnt,...DIST.map(d=>d[2]*m/100));
+ const st=(l,v)=>`<div class="panel stat"><div class="lab">${l}</div><div class="v">${v}<small> / ${n}</small></div><div class="mtr"><i style="width:${v/n*100}%"></i></div></div>`;
+ return `<div class="stats"><div class="panel stat"><div class="lab">평가 대상자</div><div class="v">${n}<small>명</small></div></div>${st('자기평가 제출',cS)}${st('1차 평가 완료',c1)}${st('2차 평가 완료',c2)}
+ <div class="panel dist"><div class="lab">등급 분포 (최종 등급, 없으면 산식 등급) · <span style="color:var(--acc)">|</span> 권장 비율</div>${DIST.map((d,i)=>`<div class="dr"><b>${d[0]}</b><span class="b"><i style="width:${cnt[i]/mx*100}%"></i><em style="left:${d[2]*m/100/mx*100}%"></em></span><span>${cnt[i]}명 · 권장 ${d[2]}%</span></div>`).join('')}</div></div>
+ <div class="panel"><div class="tblhead"><h2>대상자별 진행 현황</h2><button class="btn ghost sm" data-act="copy">엑셀용 표 복사</button></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>소속</th><th>구분</th><th>자기</th><th>1차</th><th>2차</th><th class="r">1차 점수</th><th class="r">2차 점수</th><th class="r">최종</th><th>산식 등급</th><th>최종 등급</th><th></th></tr></thead><tbody>
+ ${R.map(x=>`<tr><td><b>${esc(nm(x.r.id))}</b></td><td>${esc(x.r.team)}</td><td>${esc(x.r.type||'팀원')}</td><td>${stTxt(x.s)}</td><td>${stTxt(x.f)}</td><td>${stTxt(x.e)}</td><td class="r">${fmt1(x.sc.w1)}</td><td class="r">${fmt1(x.sc.w2)}</td><td class="r"><b>${fmt1(x.sc.fin)}</b></td><td>${esc(x.sc.g||'-')}${x.sc.min!=null&&x.sc.min<60?' <span class="warn">지표 60 미만</span>':''}${x.r.type==='연구소 팀원'&&!(pmScores[x.r.id]?.perf>=0&&pmScores[x.r.id]?.comp>=0)?' <span class="warn">PM 점수 없음</span>':''}</td><td><select data-act="final" data-id="${esc(x.r.id)}" aria-label="최종 등급"><option value="">-</option>${GRADES.map(g=>`<option ${x.fin===g?'selected':''}>${g}</option>`).join('')}</select></td><td><button class="btn ghost sm" data-act="detail" data-id="${esc(x.r.id)}">상세</button></td></tr>`).join('')}</tbody></table></div>
+ <p class="note">최종 = 1차 가중 점수 60% + 2차 가중 점수 40% (소수 둘째 자리 이하 버림). 최종 등급을 비워 두면 산식 등급을 그대로 씁니다. 연구소 팀원의 PM 점수는 ‘상세’에서 넣습니다.</p></div>`}
+function detail(id){const r=roster().find(x=>x.id===id),s=allSelf[id],f=allFirst[id],e=allSecond[id],pm=pmScores[id]||{},sc=scoreOf(r,f,e,pm);
+ $('#mbody').innerHTML=`<div class="tblhead"><h2>${esc(nm(id))} <span class="lab">${esc(r?.team||'')} · ${esc(r?.type||'팀원')} · 1차 ${esc(nm(r?.first))} · 2차 ${esc(nm(r?.second))}</span></h2><button class="btn ghost sm" data-act="close">닫기</button></div>
+ <div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="panel stat"><div class="lab">1차 가중</div><div class="v">${fmt1(sc.w1)}</div></div><div class="panel stat"><div class="lab">2차 가중</div><div class="v">${fmt1(sc.w2)}</div></div><div class="panel stat"><div class="lab">최종 점수</div><div class="v">${fmt1(sc.fin)}</div></div><div class="panel stat"><div class="lab">산식 등급</div><div class="v">${esc(sc.g||'-')}</div>${sc.min!=null?`<div class="lab">지표 최저 ${fmt1(sc.min)}</div>`:''}</div></div>
+ ${r?.type==='연구소 팀원'?`<form class="panel" id="pmForm" style="margin-bottom:16px"><div class="tblhead"><h2>PM 점수 <span class="lab">PM 채점표에서 옮겨 적기 · 성과 · 역량에 80% 반영</span></h2></div><div class="form"><div><label for="pm-perf">성과 PM 점수</label><input id="pm-perf" type="number" min="0" max="100" value="${esc(pm.perf??'')}"></div><div><label for="pm-comp">역량 PM 점수</label><input id="pm-comp" type="number" min="0" max="100" value="${esc(pm.comp??'')}"></div><div><button class="btn" data-id="${esc(id)}">PM 점수 저장</button></div></div></form>`:''}
+ <div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>1차 평가</h2>${f?.submitted?`<button class="btn ghost sm" data-act="reopen" data-k="first" data-id="${esc(id)}">1차 반려 (수정 허용)</button>`:''}</div>${evalRead(f,r,r?.type==='연구소 팀원'?pm:null)}</div>
+ <div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>2차 평가</h2>${e?.submitted?`<button class="btn ghost sm" data-act="reopen" data-k="second" data-id="${esc(id)}">2차 반려 (수정 허용)</button>`:''}</div>${evalRead(e,r)}</div>
+ <div class="panel"><div class="tblhead"><h2>자기평가 <span class="lab">${stTxt(s)}</span></h2>${s?.submitted?`<button class="btn ghost sm" data-act="reopen" data-k="self" data-id="${esc(id)}">자기평가 반려 (수정 허용)</button>`:''}</div>${s?selfRead(s,r):'<p class="note">작성 내용 없음</p>'}</div>`;
+ $('#modal').hidden=false}
 function aAcct(){const us=(allUsers||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
  return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>계정 만들기</h2></div><div class="form">
  <div><label for="a-name">이름</label><input id="a-name" type="text" data-af="name" value="${esc(af.name)}" required></div>
  <div><label for="a-id">로그인 ID</label><input id="a-id" type="text" data-af="id" value="${esc(af.id)}" autocapitalize="off" autocomplete="off" placeholder="예: hong.gd" required></div>
  <div><label for="a-pw">초기 비밀번호</label><input id="a-pw" type="text" data-af="pw" value="${esc(af.pw)}" autocomplete="off" placeholder="8자 이상" required></div>
  <div><button class="btn" ${busy?'disabled':''}>계정 만들기</button></div></div>
- <p class="note">ID는 영문 소문자·숫자·. _ - 로 2~30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
+ <p class="note">ID는 영문 소문자 · 숫자 · . _ - 로 2 ~ 30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
  <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td>${u.id===me?'':`<button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
  <p class="note">비밀번호를 잊은 직원은 계정을 사용 중지한 뒤 새 ID로 다시 만들어 주세요.</p></div>`}
 async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.trim(),pw=af.pw;
- if(!/^[a-z0-9._-]{2,30}$/.test(id))return toast('ID는 영문 소문자, 숫자, . _ - 로 2~30자여야 합니다.');
+ if(!/^[a-z0-9._-]{2,30}$/.test(id))return toast('ID는 영문 소문자, 숫자, . _ - 로 2 ~ 30자여야 합니다.');
  if(!name)return toast('이름을 입력해 주세요.');if(pw.length<8)return toast('초기 비밀번호는 8자 이상이어야 합니다.');
  busy=true;render();
  // 별도 앱 인스턴스로 만들어야 관리자 로그인이 새 계정으로 바뀌지 않는다
@@ -265,129 +404,119 @@ async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.tri
  try{const c=await sec.auth().createUserWithEmailAndPassword(toEmail(id),pw);await db.doc('users/'+c.user.uid).set({name,loginId:id});await sec.auth().signOut();af={name:'',id:'',pw:''};toast(`${name} 님 계정을 만들었습니다. (ID: ${id})`)}
  catch(er){toast(er.code==='auth/email-already-in-use'?'이미 있는 ID입니다.':er.code==='auth/weak-password'?'비밀번호가 너무 약합니다.':errMsg(er))}
  busy=false;render()}
-function rows(){return roster().map(r=>{const s=allSelf[r.id],l=leadOf(r.id),c=l?calc(l.scores):null;const calcG=l?.submitted?gradeOf(c.t):'';return{r,s,l,score:l?.submitted?c.t:null,calcG,fin:finals[r.id]?.g||''}})}
-function aProg(){const R=rows(),n=R.length;if(!n)return empty('등록된 평가 대상자가 없습니다','대상자 관리에서 임직원을 추가해 주세요.');
- const sN=R.filter(x=>x.s?.submitted).length,lN=R.filter(x=>x.l?.submitted).length;
- const cnt=Object.fromEntries(GR.map(g=>[g,0]));R.forEach(x=>{const g=x.fin||x.calcG;if(g)cnt[g]++});const mx=Math.max(1,...Object.values(cnt));
- const st=(l,v)=>`<div class="panel stat"><div class="lab">${l}</div><div class="v">${v}<small> / ${n}</small></div><div class="mtr"><i style="width:${n?v/n*100:0}%"></i></div></div>`;
- return `<div class="stats"><div class="panel stat"><div class="lab">평가 대상자</div><div class="v">${n}<small>명</small></div></div>${st('자기평가 제출',sN)}${st('1차 평가 완료',lN)}<div class="panel dist"><div class="lab">등급 분포 (최종 등급, 없으면 산출 등급)</div><div class="rows">${GR.map(g=>`<div class="dr"><b>${g}</b><span class="b"><i style="width:${cnt[g]/mx*100}%"></i></span><span>${cnt[g]}명</span></div>`).join('')}</div></div></div>
- <div class="panel"><div class="tblhead"><h2>대상자별 진행 현황</h2><button class="btn ghost sm" data-act="copy">엑셀용 표 복사</button></div>
- <table class="stack"><thead><tr><th>이름</th><th>소속</th><th>1차 평가자</th><th>자기평가</th><th>1차 평가</th><th class="r">1차 점수</th><th>산출</th><th>최종 등급</th><th></th></tr></thead><tbody>
- ${R.map(x=>`<tr><td><b>${esc(nm(x.r.id))}</b></td><td>${esc(x.r.team)}</td><td>${esc(nm(x.r.leader))}</td><td>${x.s?.submitted?'제출':x.s?'작성 중':'미작성'}</td><td>${x.l?.submitted?'완료':x.l?'작성 중':'미작성'}</td><td class="r">${x.score!=null?x.score.toFixed(1):'-'}</td><td>${esc(x.calcG||'-')}</td><td><select data-act="final" data-id="${esc(x.r.id)}" aria-label="최종 등급"><option value="">-</option>${GR.map(g=>`<option ${x.fin===g?'selected':''}>${g}</option>`).join('')}</select></td><td><button class="btn ghost sm" data-act="detail" data-id="${esc(x.r.id)}">상세</button></td></tr>`).join('')}</tbody></table>
- <p class="note">최종 등급은 인사 관리 권한자만 보고 바꿀 수 있습니다. 빈칸이면 1차 평가 산출 등급을 그대로 씁니다.</p></div>`}
-function pickBox(k,id){return id?`<div class="picked"><span>${esc(nm(id))}</span><button data-act="unpick" data-k="${k}" aria-label="선택 해제">✕</button></div>`:`<div class="pick"><input type="search" data-search="${k}" placeholder="이름으로 검색" autocomplete="off"><div class="hits" id="hits-${k}"></div></div>`}
-function aRoster(){rf=rf||{id:null,dept:'관리부',team:'경영관리팀',pos:'',leader:null};
- return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>${roster().some(r=>r.id===rf.id)?'대상자 정보 수정':'대상자 추가'}</h2></div><div class="form">
+function pickBox(k,id){return id?`<div class="picked"><span>${esc(nm(id))}</span><button type="button" data-act="unpick" data-k="${k}" aria-label="선택 해제">✕</button></div>`:`<div class="pick"><input type="search" data-search="${k}" placeholder="이름으로 검색" autocomplete="off"><div class="hits" id="hits-${k}"></div></div>`}
+function aRoster(){rf=rf||{id:null,dept:'관리부',team:'경영관리팀',pos:'',type:'팀원',hired:'',first:null,second:null};const ed=roster().some(r=>r.id===rf.id);
+ return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>${ed?'대상자 정보 수정':'대상자 추가'}</h2></div><div class="form">
  <div><label>임직원</label>${pickBox('person',rf.id)}</div>
  <div><label for="f-dept">부서</label><select id="f-dept" data-rf="dept">${Object.keys(ORG).map(d=>`<option ${rf.dept===d?'selected':''}>${d}</option>`).join('')}</select></div>
  <div><label for="f-team">팀</label><select id="f-team" data-rf="team">${(ORG[rf.dept]||[]).map(t=>`<option ${rf.team===t?'selected':''}>${t}</option>`).join('')}</select></div>
- <div><label for="f-pos">직위</label><input id="f-pos" type="text" data-rf="pos" value="${esc(rf.pos)}" placeholder="예: 대리"></div>
- <div><label>1차 평가자</label>${pickBox('leader',rf.leader)}</div>
- <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${roster().some(r=>r.id===rf.id)?'수정 저장':'대상자 추가'}</button></div></div></div>
- <div class="panel"><div class="tblhead"><h2>평가 대상자 ${roster().length}명</h2></div>${roster().length?`<table class="stack"><thead><tr><th>이름</th><th>부서</th><th>팀</th><th>직위</th><th>1차 평가자</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr><td><b>${esc(nm(r.id))}</b></td><td>${esc(r.dept)}</td><td>${esc(r.team)}</td><td>${esc(r.pos||'-')}</td><td>${esc(nm(r.leader))}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요.</p>'}</div>`}
-function aCfg(){cfgD=cfgD||clone({cycle:cfg.cycle,period:cfg.period,selfDue:cfg.selfDue,leadDue:cfg.leadDue,items:cfg.items,grades:cfg.grades});const s=wsum(cfgD.items);
- return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>평가 기본 정보</h2></div><div class="form">
- <div><label for="c-cycle">평가명</label><input id="c-cycle" type="text" data-c="cycle" value="${esc(cfgD.cycle)}"></div>
- <div><label for="c-period">평가 대상 기간</label><input id="c-period" type="text" data-c="period" value="${esc(cfgD.period)}"></div>
- <div><label for="c-sd">자기평가 기한</label><input id="c-sd" type="date" data-c="selfDue" value="${esc(cfgD.selfDue)}"></div>
- <div><label for="c-ld">1차 평가 기한</label><input id="c-ld" type="date" data-c="leadDue" value="${esc(cfgD.leadDue)}"></div></div></div>
- <div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>평가 항목</h2><span>가중치 합계 <span class="sum ${s===100?'':'bad'}">${s}%</span>${s===100?'':' (100%가 되어야 저장됩니다)'}</span><button class="btn ghost sm" data-act="addIt">항목 추가</button></div>
- <div class="scroll"><table class="itbl"><thead><tr><th style="width:96px">구분</th><th>항목명</th><th>설명</th><th class="r" style="width:90px">가중치(%)</th><th style="width:60px"></th></tr></thead><tbody>${cfgD.items.map((it,i)=>`<tr><td><select data-it="${i}:cat">${['성과','역량'].map(c=>`<option ${it.cat===c?'selected':''}>${c}</option>`).join('')}</select></td><td><input type="text" data-it="${i}:name" value="${esc(it.name)}" aria-label="항목명"></td><td><input type="text" data-it="${i}:desc" value="${esc(it.desc)}" aria-label="설명"></td><td><input type="number" min="0" max="100" data-it="${i}:w" value="${+it.w||0}" aria-label="가중치"></td><td><button class="btn ghost sm" data-act="delIt" data-i="${i}" aria-label="삭제">삭제</button></td></tr>`).join('')}</tbody></table></div>
- <p class="note">평가가 시작된 뒤 항목을 지우면 이미 매긴 그 항목의 점수는 계산에서 빠집니다.</p></div>
- <div class="panel"><div class="tblhead"><h2>등급 기준 (100점 환산)</h2></div><div class="form">${cfgD.grades.filter(g=>g.g!=='D').map(g=>`<div><label>${esc(g.g)} 등급 하한</label><input type="number" min="0" max="100" data-g="${esc(g.g)}" value="${+g.min}"></div>`).join('')}</div><p class="note">하한 미만은 다음 등급, C 하한 미만은 D 등급입니다.</p>
- <div class="bar"><button class="btn ghost" data-act="resetCfg">되돌리기</button><button class="btn" data-act="saveCfg" ${busy?'disabled':''}>설정 저장</button></div></div>`}
+ <div><label for="f-pos">직급</label><input id="f-pos" type="text" data-rf="pos" value="${esc(rf.pos)}" placeholder="예: 선임"></div>
+ <div><label for="f-type">구분</label><select id="f-type" data-rf="type">${TYPES.map(t=>`<option ${rf.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div><label for="f-hired">입사일</label><input id="f-hired" type="date" data-rf="hired" value="${esc(rf.hired)}"></div>
+ <div><label>1차 평가자</label>${pickBox('first',rf.first)}</div>
+ <div><label>2차 평가자</label>${pickBox('second',rf.second)}</div>
+ <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${ed?'수정 저장':'대상자 추가'}</button>${ed?' <button class="btn ghost" data-act="cancelR">취소</button>':''}</div></div>
+ <p class="note">구분: ${TYPES.map(t=>`<b>${t}</b> ${TYPE_DESC[t]}`).join(' · ')}. 1차 평가자 — 팀원: 팀장 및 PM / 리더: 담당임원. 2차 평가자 — 팀원: 담당임원 / 리더: 대표이사.</p></div>
+ <div class="panel"><div class="tblhead"><h2>평가 대상자 ${roster().length}명</h2></div>${roster().length?`<div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>부서 · 팀</th><th>직급</th><th>구분</th><th>입사일</th><th>1차 평가자</th><th>2차 평가자</th><th></th></tr></thead><tbody>${roster().map(r=>`<tr><td><b>${esc(nm(r.id))}</b></td><td>${esc(r.dept)} ${esc(r.team)}</td><td>${esc(r.pos||'-')}</td><td>${esc(r.type||'팀원')}</td><td>${fmtD(r.hired)}</td><td>${esc(nm(r.first))}</td><td>${esc(nm(r.second))}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editR" data-id="${esc(r.id)}">수정</button> <button class="btn ghost sm" data-act="delR" data-id="${esc(r.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 등록된 대상자가 없습니다. 위에서 임직원을 검색해 추가해 주세요. (계정 관리에서 만든 계정만 검색됩니다)</p>'}</div>`}
+function aCfg(){cfgD=cfgD||clone(Object.fromEntries(Object.keys(DEF).filter(k=>k!=='roster').map(k=>[k,cfg[k]])));const f=(k,l,t='text')=>`<div><label for="c-${k}">${l}</label><input id="c-${k}" type="${t}" data-c="${k}" value="${esc(cfgD[k]||'')}"></div>`;
+ return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>평가 기본 정보 · 일정</h2></div><div class="form">${f('cycle','평가명')}${f('period','평가 대상 기간')}${f('notice','확정 · 통보 시기')}<div></div>
+ ${f('selfFrom','자기평가 시작','date')}${f('selfDue','자기평가 마감','date')}${f('firstFrom','1차 평가 시작','date')}${f('firstDue','1차 평가 마감','date')}${f('secondFrom','2차 평가 시작','date')}${f('secondDue','2차 평가 마감','date')}</div>
+ <div class="bar"><button class="btn ghost" data-act="resetCfg">되돌리기</button><button class="btn" data-act="saveCfg" ${busy?'disabled':''}>설정 저장</button></div></div>
+ <div class="panel"><div class="tblhead"><h2>평가 기준 <span class="lab">매뉴얼 기준으로 고정</span></h2></div><table class="mini" style="max-width:560px"><thead><tr><th>지표</th><th class="r">팀원 · 연구소 팀원</th><th class="r">리더</th></tr></thead><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(W('팀원')[k])}</td><td class="r">${pct(W('리더')[k])}</td></tr>`).join('')}</tbody></table>
+ <p class="note">최종 = 1차 60% + 2차 40%. 연구소 팀원의 성과 · 역량 1차 점수 = PM 80% + 1차 평가자 20%. 기준을 바꿔야 하면 개발 담당자에게 요청해 주세요.</p></div>`}
 
-function needIds(){const s=new Set([me]);roster().forEach(r=>{s.add(r.id);if(r.leader)s.add(r.leader)});if(rf){rf.id&&s.add(rf.id);rf.leader&&s.add(rf.leader)}return[...s].filter(Boolean)}
-async function loadNames(){if(!user)return;const ids=needIds();if(ids.every(i=>names[i]?.name))return;const ps=await user.profiles(ids);let ch=false;for(const i of ids){if(ps[i]&&ps[i].name!==names[i]?.name){names[i]=ps[i];ch=true}}if(ch)render()}
-
+// ───────── 이름 · 화면 그리기 ─────────
+function needIds(){const s=new Set([me]);roster().forEach(r=>{s.add(r.id);r.first&&s.add(r.first);r.second&&s.add(r.second)});if(rf){[rf.id,rf.first,rf.second].forEach(x=>x&&s.add(x))}return[...s].filter(Boolean)}
+async function loadNames(){if(!user)return;const ids=needIds().filter(i=>!names[i]?.name);if(!ids.length)return;try{const ps=await user.profiles(ids);let ch=false;for(const i of ids)if(ps[i]){names[i]=ps[i];ch=true}if(ch)render()}catch{}}
 function render(){
  $('#cycle').textContent=cfg?`${cfg.cycle} · ${cfg.period}`:'';
- const lead=roster().some(r=>r.leader===me);
- document.querySelector('nav a[data-v=team]').hidden=!lead;document.querySelector('nav a[data-v=admin]').hidden=!admin;
- if(view==='team'&&!lead)view='self';if(view==='admin'&&!admin)view='self';
- document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===view?'page':'false'));
+ const ev=myTargets().length>0,on=!!db&&!!cfg;
+ for(const a of document.querySelectorAll('nav a'))a.hidden=!on||(a.dataset.v==='eval'&&!ev)||(a.dataset.v==='admin'&&!admin);
+ const v=(view==='eval'&&!ev)||(view==='admin'&&!admin)?'self':view;
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
  const app=$('#app');
- if(!db)return;
- if(!cfgOk)return;
- if(!cfg){app.innerHTML=admin?`<div class="panel empty"><h2>평가가 아직 설정되지 않았습니다</h2><p>기본 평가 항목(성과 60% · 역량 40%)으로 시작한 뒤 평가 설정에서 바꿀 수 있습니다.</p><p style="margin-top:18px"><button class="btn" data-act="init">기본 설정으로 시작</button></p></div>`:empty('평가가 아직 준비되지 않았습니다','경영관리팀에서 평가를 열면 이 화면에서 자기평가를 작성할 수 있습니다.');return}
- const ae=document.activeElement,fid=ae?.id,fsel=ae?.dataset?.v&&ae.dataset.item?`[data-ctx="${ae.dataset.ctx}"][data-item="${ae.dataset.item}"][data-v="${ae.dataset.v}"]`:null;
- app.innerHTML=view==='self'?vSelf():view==='team'?vTeam():vAdmin();
- if(fsel)document.querySelector(fsel)?.focus({preventScroll:true});else if(fid&&ae.tagName!=='TEXTAREA'&&ae.tagName!=='INPUT')document.getElementById(fid)?.focus({preventScroll:true});
+ if(!db||!cfgOk)return;
+ if(!cfg){app.innerHTML=admin?`<div class="panel empty"><h2>평가가 아직 설정되지 않았습니다</h2><p>2026 자기평가 작성 매뉴얼의 일정과 기준으로 시작한 뒤, 대상자와 평가자를 등록합니다.</p><p style="margin-top:18px"><button class="btn" data-act="init">기본 설정으로 시작</button></p></div>`:empty('평가가 아직 준비되지 않았습니다','경영관리팀에서 평가를 열면 이 화면에서 자기평가를 작성할 수 있습니다.');return}
+ subTargets();
+ // 다시 그린 뒤에도 쓰던 칸의 커서를 유지한다
+ const ae=document.activeElement,fp=ae?.dataset?.p,fc=ae?.dataset?.ctx,fid=ae?.id,s0=ae?.selectionStart,s1=ae?.selectionEnd;
+ app.innerHTML=v==='guide'?vGuide():v==='self'?vSelf():v==='eval'?vEval():vAdmin();
+ const el=fp?document.querySelector(`[data-ctx="${fc}"][data-p="${fp}"]`):fid?document.getElementById(fid):null;
+ if(el&&el!==document.body){el.focus({preventScroll:true});try{if(s0!=null)el.setSelectionRange(s0,s1)}catch{}}
  loadNames();
 }
 
-function draft(ctx){if(ctx==='self'){if(!dSelf)dSelf=clone(mySelf||blankS());return dSelf}if(!dLead[sel])dLead[sel]=clone(myLead?.evals?.[sel]||blankL());return dLead[sel]}
-function stLine(){const s=document.querySelector('.bar .st');if(s)s.textContent='저장하지 않은 변경 사항이 있습니다'}
-
+// ───────── 저장 ─────────
+function draft(ctx){if(ctx==='self')return dSelf||(dSelf=normS(mySelf));const k=ctx+':'+sel;return dEval[k]||(dEval[k]=normE((ctx==='e1'?allFirst:allSecond)[sel]))}
+function stLine(){for(const s of document.querySelectorAll('.bar .st'))s.textContent='저장하지 않은 변경 사항이 있습니다'}
 function confirmBox(title,body,okLabel,fn){$('#mbody').innerHTML=`<h2 style="font-size:22px">${title}</h2><p>${body}</p><div class="bar" style="position:static;background:none"><button class="btn ghost" data-act="close">취소</button><button class="btn" data-act="ok">${okLabel}</button></div>`;$('#modal').hidden=false;confirmBox.fn=fn;$('#mbody [data-act=ok]').focus()}
 function closeModal(){$('#modal').hidden=true;confirmBox.fn=null}
+const setStatus=(id,k,v)=>db.doc('status/'+id).set({[k]:v,at:Date.now()},{merge:true});
+async function saveSelf(submit){const d=clone(dSelf||normS(mySelf));
+ if(submit){const bad=selfChecks(d).filter(c=>!c[1]);if(bad.length)return toast('제출 전 확인: '+bad.map(c=>c[0].replace(/ \(.*\)$/,'')).join(', '));
+  if(d.perf.some(p=>p.share!==''&&!isInt100(p.share)))return toast('기여도는 0 ~ 100 사이 숫자로 적어 주세요.')}
+ const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc('self/'+me).set(d);if(submit)await setStatus(me,'self',true);dSelf=null;toast(submit?'자기평가를 제출했습니다.':'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
+ submit?confirmBox('자기평가를 제출할까요?','제출하면 경영관리팀과 평가자에게 전달되며, 이후에는 직접 수정할 수 없습니다. 첨부 자료가 있으면 zip 1개로 묶어 경영관리팀장에게 사내 메일로 보내 주세요.','제출',go):go()}
+async function saveEval(ctx,submit){const id=sel,k=ctx+':'+id,col=ctx==='e1'?'first':'second',d=clone(dEval[k]||normE((ctx==='e1'?allFirst:allSecond)[id]));
+ if(submit){for(const x of KEYS){if(!isInt100(d.scores[x]))return toast(`${KN[x]} 점수를 0 ~ 100 정수로 넣어 주세요.`);const v=+d.scores[x];if((v<60||v>=90)&&!String(d.why[x]).trim())return toast(`${KN[x]} ${v}점: 60점 미만 · 90점 이상은 근거가 필요합니다.`)}}
+ const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc(col+'/'+id).set(d);if(submit)await setStatus(id,col,true);delete dEval[k];toast(submit?`${nm(id)} 님의 ${ctx==='e1'?'1차':'2차'} 평가를 제출했습니다.`:'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
+ submit?confirmBox(`${esc(nm(id))} 님의 ${ctx==='e1'?'1차':'2차'} 평가를 제출할까요?`,'제출 후에는 수정할 수 없으며, 경영관리팀으로 전달됩니다.','제출',go):go()}
+async function syncLines(list){const want=Object.fromEntries(list.map(r=>[r.id,{first:r.first||null,second:r.second||null}])),b=db.batch();let n=0;
+ for(const[id,v]of Object.entries(want)){const c=lines[id];if(!c||c.first!==v.first||c.second!==v.second){b.set(db.doc('lines/'+id),v);n++}}
+ for(const id of Object.keys(lines))if(!want[id]){b.delete(db.doc('lines/'+id));n++}
+ if(n)await b.commit()}
+async function setRoster(list,msg){busy=true;try{await db.doc('config/main').update({roster:list});await syncLines(list);toast(msg)}catch(e){toast(errMsg(e))}busy=false;render()}
 
-async function saveSelf(submit){const d=clone(dSelf||mySelf||blankS());
- if(submit){const c=calc(d.scores);if(c.n<c.N)return toast(`평가하지 않은 항목이 ${c.N-c.n}개 있습니다.`);if(!String(d.achieve||'').trim())return toast('올해의 주요 성과를 적어 주세요.')}
- const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc('self/'+me).set(d);if(submit)await db.doc('status/'+me).set({self:true,at:Date.now()});dSelf=null;toast(submit?'자기평가를 제출했습니다.':'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
- submit?confirmBox('자기평가를 제출할까요?','제출하면 1차 평가자가 내용을 확인하며, 이후에는 직접 수정할 수 없습니다.','제출',go):go()}
-async function saveLead(submit){const id=sel,d=clone(dLead[id]||myLead?.evals?.[id]||blankL());
- if(submit){const c=calc(d.scores);if(c.n<c.N)return toast(`평가하지 않은 항목이 ${c.N-c.n}개 있습니다.`);if(!String(d.comment||'').trim())return toast('종합 의견을 적어 주세요.')}
- const go=async()=>{busy=true;render();try{const ev=clone(myLead?.evals||{});d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();ev[id]=d;await db.doc('leader/'+me).set({evals:ev});delete dLead[id];toast(submit?`${nm(id)} 님의 1차 평가를 제출했습니다.`:'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
- submit?confirmBox(`${esc(nm(id))} 님의 1차 평가를 제출할까요?`,'제출 후에는 수정할 수 없으며, 경영관리팀에서 최종 등급을 확정합니다.','제출',go):go()}
-async function setRoster(list,msg){busy=true;try{await db.doc('config/main').update({roster:list});toast(msg)}catch(e){toast(errMsg(e))}busy=false;render()}
-
-function detail(id){const r=roster().find(x=>x.id===id),s=allSelf[id],l=leadOf(id);
- const col=(t,d,keys)=>`<div><div class="lab">${t}${d?` · 환산 ${calc(d.scores).t.toFixed(1)}점 · ${d.submitted?'제출':'작성 중'}`:''}</div>${d?`<table><tbody>${cfg.items.map(it=>`<tr><td>${esc(it.name)}${d.notes?.[it.id]?`<br><small style="color:var(--mute)">${esc(d.notes[it.id])}</small>`:''}</td><td class="r">${d.scores?.[it.id]||'-'}</td></tr>`).join('')}</tbody></table>${keys.map(([k,h])=>`<h3>${h}</h3><p>${esc(d[k]||'-')}</p>`).join('')}`:'<p class="note">작성 내용 없음</p>'}</div>`;
- $('#mbody').innerHTML=`<div class="tblhead"><h2>${esc(nm(id))} <span class="lab">${esc(r?.team||'')} · 1차 평가자 ${esc(nm(r?.leader))}</span></h2><button class="btn ghost sm" data-act="close">닫기</button></div><div class="cmp">${col('자기평가',s,[['achieve','주요 성과'],['goal','아쉬운 점과 내년 목표']])}${col('1차 평가',l,[['strength','강점'],['improve','보완점'],['comment','종합 의견']])}</div><div class="bar" style="position:static;background:none">${s?.submitted?`<button class="btn ghost sm" data-act="reopenS" data-id="${esc(id)}">자기평가 반려(수정 허용)</button>`:''}</div>`;
- $('#modal').hidden=false}
-
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act],[data-v][data-item]');if(!b)return;
- if(b.dataset.item&&!b.disabled){const d=draft(b.dataset.ctx);d.scores=d.scores||{};d.scores[b.dataset.item]=+b.dataset.v;render();return}
+// ───────── 이벤트 ─────────
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
  const a=b.dataset.act,id=b.dataset.id;
  if(a==='logout'){await firebase.auth().signOut();location.reload()}
  else if(a==='pw'){$('#mbody').innerHTML=`<form id="pwForm"><h2 style="font-size:22px">비밀번호 변경</h2><div class="fld"><label for="np1">새 비밀번호 (8자 이상)</label><input id="np1" type="password" autocomplete="new-password" required></div><div class="fld"><label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn">변경</button></div></form>`;$('#modal').hidden=false;$('#np1').focus()}
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`${esc(u.name)} 님은 로그인해도 평가 화면에 들어올 수 없게 됩니다. 작성된 평가는 지워지지 않습니다.`,'사용 중지',go):go()}
  else if(a==='saveSelf')saveSelf(false);else if(a==='submitSelf')saveSelf(true);
- else if(a==='saveLead')saveLead(false);else if(a==='submitLead')saveLead(true);
+ else if(a==='saveEval')saveEval(b.dataset.ctx,false);else if(a==='submitEval')saveEval(b.dataset.ctx,true);
+ else if(a==='addPerf'){const d=draft('self');if(d.perf.length<7){d.perf.push({goal:'',result:'',share:'',evidence:''});stLine();render()}}
  else if(a==='pick'){sel=id;render();window.scrollTo({top:0})}
  else if(a==='atab'){aTab=b.dataset.k;render()}
  else if(a==='close')closeModal();
  else if(a==='ok'){const f=confirmBox.fn;closeModal();f&&f()}
  else if(a==='detail')detail(id);
- else if(a==='reopenS'){closeModal();try{await db.doc('self/'+id).update({submitted:false});await db.doc('status/'+id).set({self:false,at:Date.now()});toast('자기평가를 반려했습니다. 본인이 다시 수정·제출할 수 있습니다.')}catch(er){toast(errMsg(er))}}
+ else if(a==='reopen'){const k=b.dataset.k,col=k==='self'?'self':k;closeModal();try{await db.doc(col+'/'+id).update({submitted:false});await setStatus(id,k,false);toast('반려했습니다. 작성자가 다시 수정 · 제출할 수 있습니다.')}catch(er){toast(errMsg(er))}}
  else if(a==='init'){busy=true;try{await db.doc('config/main').set(clone(DEF));toast('기본 설정으로 평가를 열었습니다.')}catch(er){toast(errMsg(er))}busy=false}
- else if(a==='unpick'){rf[b.dataset.k==='person'?'id':'leader']=null;render()}
- else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){rf.id=id;const ex=roster().find(r=>r.id===id);if(ex)rf={...clone(ex)}}else rf.leader=id;render()}
- else if(a==='addR'){if(!rf.id)return;const list=roster().filter(r=>r.id!==rf.id);const ed=list.length<roster().length;list.push({id:rf.id,dept:rf.dept,team:rf.team,pos:rf.pos.trim(),leader:rf.leader||null});rf=null;setRoster(list,ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
- else if(a==='editR'){rf=clone(roster().find(r=>r.id===id));render();window.scrollTo({top:0})}
+ else if(a==='unpick'){rf[b.dataset.k==='person'?'id':b.dataset.k]=null;render()}
+ else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf=ex?{...rf,...clone(ex)}:{...rf,id}}else rf[k]=id;render()}
+ else if(a==='addR'){if(!rf.id)return;if(!rf.first)return toast('1차 평가자를 지정해 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,dept:rf.dept,team:rf.team,pos:String(rf.pos||'').trim(),type:rf.type||'팀원',hired:rf.hired||'',first:rf.first||null,second:rf.second||null});rf=null;setRoster(list,ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
+ else if(a==='cancelR'){rf=null;render()}
+ else if(a==='editR'){rf={...clone(roster().find(r=>r.id===id))};render();window.scrollTo({top:0})}
  else if(a==='delR')confirmBox('대상자에서 삭제할까요?',`${esc(nm(id))} 님을 평가 대상자 목록에서 뺍니다. 이미 작성된 평가 내용은 지워지지 않습니다.`,'삭제',()=>setRoster(roster().filter(r=>r.id!==id),'대상자에서 삭제했습니다.'));
- else if(a==='addIt'){cfgD.items.push({id:'i'+Date.now().toString(36),cat:'역량',name:'',desc:'',w:0});render()}
- else if(a==='delIt'){cfgD.items.splice(+b.dataset.i,1);render()}
  else if(a==='resetCfg'){cfgD=null;render()}
- else if(a==='saveCfg'){if(wsum(cfgD.items)!==100)return toast('가중치 합계가 100%가 되어야 합니다.');if(cfgD.items.some(i=>!i.name.trim()))return toast('이름이 빈 항목이 있습니다.');busy=true;try{await db.doc('config/main').update(clone(cfgD));cfgD=null;toast('평가 설정을 저장했습니다.')}catch(er){toast(errMsg(er))}busy=false;render()}
- else if(a==='copy'){const R=rows();const t=[['이름','부서','팀','직위','1차 평가자','자기평가','1차 평가','1차 점수','산출 등급','최종 등급'].join('\t'),...R.map(x=>[nm(x.r.id),x.r.dept,x.r.team,x.r.pos||'',nm(x.r.leader),x.s?.submitted?'제출':'미제출',x.l?.submitted?'완료':'미완료',x.score!=null?x.score.toFixed(1):'',x.calcG,x.fin].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('표를 복사했습니다. 엑셀에 붙여넣으세요.')}catch{toast('복사하지 못했습니다.')}}
+ else if(a==='saveCfg'){busy=true;try{await db.doc('config/main').update(clone(cfgD));cfgD=null;toast('평가 설정을 저장했습니다.')}catch(er){toast(errMsg(er))}busy=false;render()}
+ else if(a==='copy'){const H=['이름','부서','팀','직급','구분','1차 평가자','2차 평가자','자기평가','1차','2차','자기 성과','자기 역량','자기 태도','1차 성과','1차 역량','1차 태도','1차 가중','2차 성과','2차 역량','2차 태도','2차 가중','최종 점수','지표 최저','산식 등급','최종 등급','1차 추천','2차 추천'];
+  const R=progRows().map(x=>{const ss=normS(x.s).selfScore;return[nm(x.r.id),x.r.dept,x.r.team,x.r.pos||'',x.r.type||'팀원',nm(x.r.first),nm(x.r.second),stTxt(x.s),stTxt(x.f),stTxt(x.e),ss.perf,ss.comp,ss.att,...KEYS.map(k=>x.sc.r1[k]??''),x.sc.w1??'',...KEYS.map(k=>x.sc.s2[k]??''),x.sc.w2??'',x.sc.fin??'',x.sc.min??'',x.sc.g,x.fin,x.f?.promo||'',x.e?.promo||'']});
+  try{await navigator.clipboard.writeText([H,...R].map(r=>r.join('\t')).join('\n'));toast('표를 복사했습니다. 엑셀에 붙여넣으세요.')}catch{toast('복사하지 못했습니다.')}}
 });
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.dataset.act==='final'){const g=clone(finals);if(t.value)g[t.dataset.id]={g:t.value,by:me,at:Date.now()};else delete g[t.dataset.id];try{await db.doc('final/grades').set({grades:g})}catch(er){toast(errMsg(er))}}
+ else if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);render()}
  else if(t.dataset.rf){rf[t.dataset.rf]=t.value;if(t.dataset.rf==='dept')rf.team=ORG[t.value][0];if(t.dataset.rf!=='pos')render()}
- else if(t.dataset.it){const[i,f]=t.dataset.it.split(':');cfgD.items[+i][f]=f==='w'?+t.value:t.value;if(f==='w'||f==='cat')render()}
- else if(t.dataset.g){const g=cfgD.grades.find(x=>x.g===t.dataset.g);if(g)g.min=+t.value}
  else if(t.dataset.c){cfgD[t.dataset.c]=t.value}
 });
 document.addEventListener('input',async e=>{const t=e.target;
- if(t.dataset.ctx&&t.dataset.f){const d=draft(t.dataset.ctx),f=t.dataset.f;if(f.startsWith('note:')){d.notes=d.notes||{};d.notes[f.slice(5)]=t.value}else d[f]=t.value;stLine()}
+ if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine()}
  else if(t.dataset.rf==='pos')rf.pos=t.value;
- else if(t.dataset.it&&!t.dataset.it.endsWith(':w')&&!t.dataset.it.endsWith(':cat')){const[i,f]=t.dataset.it.split(':');cfgD.items[+i][f]=t.value}
  else if(t.dataset.c)cfgD[t.dataset.c]=t.value;
  else if(t.dataset.af)af[t.dataset.af]=t.value;
- else if(t.dataset.search){const k=t.dataset.search,box=document.getElementById('hits-'+k);if(!user||!box)return;const hs=await user.search(t.value);box.innerHTML='';for(const h of hs){const bt=document.createElement('button');bt.type='button';bt.dataset.act='hit';bt.dataset.k=k;bt.dataset.id=h.id;bt.textContent=h.name;box.append(bt)}}
+ else if(t.dataset.search)showHits(t);
 });
-document.addEventListener('focusin',async e=>{const t=e.target;if(t.dataset?.search&&user&&!t.value){const hs=await user.search('');const box=document.getElementById('hits-'+t.dataset.search);if(!box||t.value)return;box.innerHTML='';for(const h of hs){const bt=document.createElement('button');bt.type='button';bt.dataset.act='hit';bt.dataset.k=t.dataset.search;bt.dataset.id=h.id;bt.textContent=h.name;box.append(bt)}}});
+async function showHits(t){const k=t.dataset.search,box=document.getElementById('hits-'+k);if(!user||!box)return;const hs=await user.search(t.value);if(!document.body.contains(box))return;box.innerHTML='';for(const h of hs){const bt=document.createElement('button');bt.type='button';bt.dataset.act='hit';bt.dataset.k=k;bt.dataset.id=h.id;bt.textContent=h.name+(h.loginId?` (${h.loginId})`:'');box.append(bt)}}
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset?.search&&!t.value)showHits(t)});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-function route(){const h=location.hash.slice(1);view=['self','team','admin'].includes(h)?h:'self';render()}
+function route(){const h=location.hash.slice(1);view=['guide','self','eval','admin'].includes(h)?h:'self';render();window.scrollTo({top:0})}
 window.addEventListener('hashchange',route);
-window.addEventListener('beforeunload',e=>{if(dSelf||Object.keys(dLead).length){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(dSelf||Object.keys(dEval).length){e.preventDefault();e.returnValue=''}});
 
-function subMembers(){if(admin)return;roster().filter(r=>r.leader===me).forEach(m=>{if(memSubs[m.id])return;memSubs[m.id]=db.doc('self/'+m.id).onSnapshot(s=>{allSelf[m.id]=s.exists?s.data():null;render()},()=>{})})}
-const fail=e=>{if(e?.code==='permission-denied')$('#app').innerHTML=empty('평가 데이터에 접근할 수 없습니다','다시 로그인해 주세요.')};
-
+// ───────── 로그인 ─────────
 let loginMsg='';
 function loginView(msg){$('#app').innerHTML=`<form class="panel" id="loginForm" style="max-width:420px;margin:40px auto"><h2 style="font-size:24px">BYDA 임직원 로그인</h2><p class="note" style="margin:6px 0 4px">경영관리팀에서 받은 ID와 비밀번호를 입력해 주세요.</p><div class="fld"><label for="lid">ID</label><input id="lid" type="text" autocomplete="username" autocapitalize="off" required></div><div class="fld"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password" required></div>${msg?`<p class="note" role="alert" style="color:var(--acc2)">${esc(msg)}</p>`:''}<p style="margin:18px 0 0"><button class="btn" style="width:100%">로그인</button></p></form>`;$('#lid').focus()}
 async function doLogin(){const id=$('#lid').value.trim().toLowerCase(),pw=$('#lpw').value;if(!id||!pw)return;
@@ -396,14 +525,28 @@ async function doLogin(){const id=$('#lid').value.trim().toLowerCase(),pw=$('#lp
  catch(er){loginView(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email','auth/invalid-login-credentials'].includes(er.code)?'ID 또는 비밀번호가 맞지 않습니다.':er.code==='auth/too-many-requests'?'시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.':'로그인하지 못했습니다: '+er.code)}}
 async function changePw(){const p=$('#np1').value,q=$('#np2').value;if(p.length<8)return toast('비밀번호는 8자 이상이어야 합니다.');if(p!==q)return toast('두 비밀번호가 다릅니다.');
  try{await firebase.auth().currentUser.updatePassword(p);closeModal();toast('비밀번호를 바꿨습니다.')}catch(er){toast(er.code==='auth/requires-recent-login'?'로그아웃 후 다시 로그인한 다음 바꿔 주세요.':'바꾸지 못했습니다: '+er.code)}}
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;if(f==='loginForm')doLogin();else if(f==='acctForm')createAcct();else if(f==='pwForm')changePw()});
+async function savePm(id){const v=x=>{const s=$('#pm-'+x).value.trim();return s===''?null:+s};const p={perf:v('perf'),comp:v('comp')};
+ if([p.perf,p.comp].some(x=>x!=null&&!(x>=0&&x<=100)))return toast('PM 점수는 0 ~ 100 사이로 넣어 주세요.');
+ const all=clone(pmScores);all[id]=p;try{await db.doc('final/pm').set({scores:all});toast('PM 점수를 저장했습니다.');detail(id)}catch(er){toast(errMsg(er))}}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;if(f==='loginForm')doLogin();else if(f==='acctForm')createAcct();else if(f==='pwForm')changePw();else if(f==='pmForm')savePm(e.submitter?.dataset.id||e.target.querySelector('[data-id]').dataset.id)});
 
 // 사용자 디렉터리: 관리자가 만든 계정이 users/{uid}에 {name, loginId, disabled?}로 저장된다.
 let allUsers=null;
 function makeUser(){return{
- profiles:async ids=>Object.fromEntries((await Promise.all(ids.map(i=>db.doc('users/'+i).get()))).filter(s=>s.exists).map(s=>[s.id,s.data()])),
+ profiles:async ids=>Object.fromEntries((await Promise.all(ids.map(i=>db.doc('users/'+i).get().catch(()=>null)))).filter(s=>s?.exists).map(s=>[s.id,s.data()])),
  // shortcut: 전체 사용자 목록을 브라우저에서 거른다 — 임직원이 수백 명을 넘으면 서버 쿼리로 바꿀 것
  search:async q=>{if(!allUsers)allUsers=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));q=String(q||'').trim().toLowerCase();return allUsers.filter(x=>!x.disabled&&(!q||String(x.name).toLowerCase().includes(q)||String(x.loginId).includes(q))).slice(0,10)}}}
+
+// 평가자: 맡은 대상자의 문서만 구독 (관리자는 컬렉션 전체를 구독)
+function sub(key,ref,fn){if(subs[key])return;subs[key]=ref.onSnapshot(fn,()=>{subs[key]?.();delete subs[key]})}
+function subTargets(){if(admin||!db)return;for(const r of myTargets()){const t=r.id;
+ if(status[t]?.self)sub('self:'+t,db.doc('self/'+t),s=>{allSelf[t]=s.exists?s.data():null;render()});
+ if(r.first===me)sub('first:'+t,db.doc('first/'+t),s=>{allFirst[t]=s.exists?s.data():null;render()});
+ else if(r.second===me&&status[t]?.first)sub('first:'+t,db.doc('first/'+t),s=>{allFirst[t]=s.exists?s.data():null;render()});
+ if(r.second===me)sub('second:'+t,db.doc('second/'+t),s=>{allSecond[t]=s.exists?s.data():null;render()})}}
+const fail=e=>{if(e?.code==='permission-denied')console.warn('권한 없음',e)};
+function normCfg(d){if(!d)return null;const c={...DEF,...d};c.roster=(d.roster||[]).map(r=>({...r,type:r.type||'팀원',first:r.first??r.leader??null,second:r.second??null}));return c}
+function trySync(){if(admin&&cfg&&linesOk&&!synced){synced=true;syncLines(roster()).catch(()=>{synced=false})}}
 
 if(FB_CONFIG.apiKey.startsWith('YOUR_'))$('#app').innerHTML=empty('Firebase 설정이 필요합니다','index.html의 FB_CONFIG에 Firebase 웹 앱 설정값을 넣어 주세요. (README.md 참고)');
 else{firebase.initializeApp(FB_CONFIG);var started=false;
@@ -416,18 +559,20 @@ async function start(u){
  admin=(await db.doc('admins/'+email).get()).exists;
  let prof=null;try{const s=await db.doc('users/'+me).get();prof=s.exists?s.data():null}catch{}
  if(!admin&&(!prof||prof.disabled)){started=false;db=null;loginMsg='사용이 중지되었거나 등록되지 않은 계정입니다. 경영관리팀에 문의해 주세요.';return firebase.auth().signOut()}
- if(admin&&!prof)await db.doc('users/'+me).set({name:'관리자',loginId:email.split('@')[0]});
+ if(admin&&!prof){prof={name:'관리자',loginId:email.split('@')[0]};await db.doc('users/'+me).set(prof)}
+ names[me]=prof;
  $('#logout').hidden=$('#pwbtn').hidden=false;$('#logout').title=email.split('@')[0];
  const timer=setTimeout(()=>{if(!cfgOk){const n=$('#bootNote');if(n)n.textContent='데이터 서버에 아직 연결되지 않았습니다. 네트워크 상태를 확인해 주세요.'}},10000);
  route();
- db.doc('config/main').onSnapshot(s=>{clearTimeout(timer);cfg=s.exists?s.data():null;cfgOk=true;if(cfg)subMembers();render()},e=>{clearTimeout(timer);cfgOk=true;fail(e);render()});
+ db.doc('config/main').onSnapshot(s=>{clearTimeout(timer);cfg=normCfg(s.exists?s.data():null);cfgOk=true;trySync();render()},e=>{clearTimeout(timer);cfgOk=true;fail(e);render()});
  db.collection('status').onSnapshot(q=>{status={};q.docs.forEach(d=>status[d.id]=d.data());render()},fail);
  db.doc('self/'+me).onSnapshot(s=>{mySelf=s.exists?s.data():null;render()},fail);
- db.doc('leader/'+me).onSnapshot(s=>{myLead=s.exists?s.data():null;render()},fail);
  if(admin){
-  db.collection('self').onSnapshot(q=>{allSelf={};q.docs.forEach(d=>allSelf[d.id]=d.data());render()},fail);
-  db.collection('leader').onSnapshot(q=>{allLead={};q.docs.forEach(d=>allLead[d.id]=d.data());render()},fail);
+  const col=(n,fn)=>db.collection(n).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());fn(o);render()},fail);
+  col('self',o=>allSelf=o);col('first',o=>allFirst=o);col('second',o=>allSecond=o);
+  col('lines',o=>{lines=o;linesOk=true;trySync()});
   db.doc('final/grades').onSnapshot(s=>{finals=s.exists?(s.data().grades||{}):{};render()},fail);
+  db.doc('final/pm').onSnapshot(s=>{pmScores=s.exists?(s.data().scores||{}):{};render()},fail);
   db.collection('users').onSnapshot(q=>{allUsers=q.docs.map(d=>({id:d.id,...d.data()}));q.docs.forEach(d=>names[d.id]=d.data());render()},fail);
  }
 }
