@@ -660,6 +660,8 @@ function trySync(){if(admin&&cfg&&linesOk&&!synced){synced=true;syncLines(roster
 
 if(FB_CONFIG.apiKey.startsWith('YOUR_'))$('#app').innerHTML=empty('Firebase 설정이 필요합니다','index.html의 FB_CONFIG에 Firebase 웹 앱 설정값을 넣어 주세요. (README.md 참고)');
 else{firebase.initializeApp(FB_CONFIG);var started=false;
+ // 로그인은 이 탭에서만 유지: 브라우저(탭)를 닫으면 자동 로그아웃
+ firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
  firebase.auth().onAuthStateChanged(async u=>{
   if(!u){loginView(loginMsg);loginMsg='';return}
   if(started)return;started=true;start(u).catch(e=>{$('#app').innerHTML=empty('평가 데이터를 불러오지 못했습니다',esc(e?.code||e?.message||''))})})}
