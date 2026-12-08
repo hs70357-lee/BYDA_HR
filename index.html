@@ -235,6 +235,7 @@ const clone=o=>JSON.parse(JSON.stringify(o??null));
 // ── 평가 기준 (2026 자기평가 작성 매뉴얼 · 평가서 양식 기준) ──
 const ORG={'관리부':['경영관리팀','경영기획팀','재무팀'],'사업부':['영업팀','사업관리팀','사업제안팀'],'기술연구소':['개발1팀','개발2팀','연구지원팀'],'생산구매부':['생산팀','구매팀']};
 const TYPES=['팀원','연구소 팀원','리더'];
+const POS=['사원/연구원','대리/주임','과장/선임','차장/책임','부장/수석','이사','상무','대표이사'];
 const TYPE_DESC={'팀원':'아래 두 구분 외 모든 직원','연구소 팀원':'기술연구소 개발1 · 2팀 팀원','리더':'팀장 · PM. 역량 ②는 조직 운영 · 리더십'};
 const KEYS=['perf','comp','att'],KN={perf:'성과',comp:'역량',att:'태도'};
 const TRAITS=[['능동성','시키기 전에 먼저 문제를 찾고 움직임. 필요한 일을 스스로 제안함'],['전문성','맡은 분야를 깊이 알고 꾸준히 배움. 결과의 품질을 책임짐'],['주인의식','내 일처럼 끝까지 책임짐. 회사 자원을 아끼고 약속을 지킴'],['상호협력','다른 팀 · 동료의 일을 돕고 공을 나눔. 조직 관점에서 판단함'],['열린소통','사실을 투명하게 공유하고 다른 의견을 존중함. 리스크를 미리 막기 위해 빠르게 공유함']];
@@ -270,7 +271,8 @@ function scoreOf(r,f,s,pm){const w=W(r?.type),r1={},s2={};
 const EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';let showPw=false;
 let db=null,user=null,me=null,admin=false,view='self',aTab='prog',busy=false;
 let cfg=null,cfgOk=false,status={},mySelf=null,allSelf={},allFirst={},allSecond={},finals={},pmScores={},names={},lines={},linesOk=false,synced=false;
-let dSelf=null,dEval={},sel=null,cfgD=null,rf=null,af={name:'',id:'',pw:''};
+function AF0(){return{uid:null,name:'',id:'',pw:'',dept:'관리부',team:'경영관리팀',pos:'',type:'팀원',hired:''}}
+let dSelf=null,dEval={},sel=null,cfgD=null,rf=null,af=AF0();
 const subs={};
 
 const roster=()=>cfg?.roster||[];
@@ -456,33 +458,45 @@ function detail(id){const r=roster().find(x=>x.id===id),s=allSelf[id],f=allFirst
  <div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>2차 평가</h2>${e?.submitted?`<button class="btn ghost sm" data-act="reopen" data-k="second" data-id="${esc(id)}">2차 반려 (수정 허용)</button>`:''}</div>${evalRead(e,r)}</div>
  <div class="panel"><div class="tblhead"><h2>자기평가 <span class="lab">${stTxt(s)}</span></h2>${s?.submitted?`<button class="btn ghost sm" data-act="reopen" data-k="self" data-id="${esc(id)}">자기평가 반려 (수정 허용)</button>`:''}</div>${s?selfRead(s,r):'<p class="note">작성 내용 없음</p>'}</div>`;
  $('#modal').hidden=false}
-function aAcct(){const us=(allUsers||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
- return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>계정 생성</h2></div><div class="form">
+// 직급 · 부서 · 팀 · 구분 · 입사일 입력칸 (계정 관리)
+function profFields(o){const opt=(list,v)=>(v&&!list.includes(v)?[v,...list]:list).map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('');
+ return `<div><label for="a-dept">부서</label><select id="a-dept" data-af="dept">${opt(Object.keys(ORG),o.dept)}</select></div>
+ <div><label for="a-team">팀</label><select id="a-team" data-af="team">${opt(ORG[o.dept]||[],o.team)}</select></div>
+ <div><label for="a-pos">직급</label><select id="a-pos" data-af="pos"><option value="">선택</option>${opt(POS,o.pos)}</select></div>
+ <div><label for="a-type">구분</label><select id="a-type" data-af="type">${opt(TYPES,o.type)}</select></div>
+ <div><label for="a-hired">입사일 <span class="lab">숫자 8자리</span></label><input id="a-hired" type="text" inputmode="numeric" maxlength="10" data-af="hired" value="${esc(o.hired)}" placeholder="예: 20250224" autocomplete="off"></div>`}
+function aAcct(){const us=(allUsers||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')),ed=!!af.uid;
+ return `<form class="panel" id="acctForm" style="margin-bottom:16px"><div class="tblhead"><h2>${ed?'임직원 정보 수정':'계정 생성'}</h2></div><div class="form">
  <div><label for="a-name">이름</label><input id="a-name" type="text" data-af="name" value="${esc(af.name)}" required></div>
- <div><label for="a-id">로그인 ID</label><input id="a-id" type="text" data-af="id" value="${esc(af.id)}" autocapitalize="off" autocomplete="off" placeholder="예: hong.gd" required></div>
- <div><label for="a-pw">초기 비밀번호</label><div class="pwbox"><input id="a-pw" type="${showPw?'text':'password'}" data-af="pw" value="${esc(af.pw)}" autocomplete="new-password" placeholder="8자 이상" required><button type="button" data-act="eye" aria-label="비밀번호 보기" aria-pressed="${showPw}" title="비밀번호 보기">${showPw?EYEOFF:EYE}</button></div></div>
- <div><button class="btn" ${busy?'disabled':''}>계정 생성</button></div></div>
- <p class="note">ID는 영문 소문자 · 숫자 · . _ - 로 2 ~ 30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
- <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap">${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="resetPw" data-id="${esc(u.id)}">비밀번호 재설정</button> <button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
+ <div><label for="a-id">로그인 ID</label><input id="a-id" type="text" data-af="id" value="${esc(af.id)}" autocapitalize="off" autocomplete="off" placeholder="예: hong.gd" ${ed?'disabled':'required'}></div>
+ ${profFields(af)}
+ ${ed?'':`<div><label for="a-pw">초기 비밀번호</label><div class="pwbox"><input id="a-pw" type="${showPw?'text':'password'}" data-af="pw" value="${esc(af.pw)}" autocomplete="new-password" placeholder="8자 이상" required><button type="button" data-act="eye" aria-label="비밀번호 보기" aria-pressed="${showPw}" title="비밀번호 보기">${showPw?EYEOFF:EYE}</button></div></div>`}
+ <div><button class="btn" ${busy?'disabled':''}>${ed?'정보 저장':'계정 생성'}</button>${ed?' <button type="button" class="btn ghost" data-act="cancelA">취소</button>':''}</div></div>
+ <p class="note">부서 · 팀 · 직급 · 구분 · 입사일은 평가서와 대상자 관리에 그대로 쓰입니다. ID는 영문 소문자 · 숫자 · . _ - 로 2 ~ 30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
+ <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>부서 · 팀</th><th>직급</th><th>구분</th><th>입사일</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.dept?esc(u.dept+' '+(u.team||'')):'-'}</td><td>${esc(u.pos||'-')}</td><td>${esc(u.type||'-')}</td><td>${fmtD(u.hired)}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editA" data-id="${esc(u.id)}">정보 수정</button> ${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="resetPw" data-id="${esc(u.id)}">비밀번호 재설정</button> <button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
  <p class="note">비밀번호를 잊은 직원은 ‘비밀번호 재설정’을 누르면 회사 메일(ID@bydasensor.com)로 재설정 링크가 갑니다. 계정 삭제는 관리자 비밀번호를 한 번 더 입력해야 하며, 되돌릴 수 없습니다. 같은 ID를 다시 쓰려면 Firebase 콘솔 → Authentication에서도 지워 주세요.</p></div>`}
-async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.trim(),pw=af.pw;
+function profOf(){const h=normDate(af.hired);return h==null?null:{dept:af.dept,team:af.team,pos:af.pos||'',type:af.type||'팀원',hired:h}}
+async function saveAcct(){const name=af.name.trim(),p=profOf(),uid=af.uid;if(!name)return toast('이름을 입력해 주세요.');if(!p)return toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');
+ busy=true;render();try{await db.doc('users/'+uid).update({name,...p});af=AF0();
+  if(roster().some(r=>r.id===uid)){busy=false;return setRoster(roster().map(r=>r.id===uid?{...r,...p}:r),`${name} 님 정보를 저장했습니다. 평가 대상자 정보에도 반영했습니다.`)}
+  toast(`${name} 님 정보를 저장했습니다.`)}catch(er){toast(errMsg(er))}busy=false;render()}
+async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.trim(),pw=af.pw,p=profOf();
  if(!/^[a-z0-9._-]{2,30}$/.test(id))return toast('ID는 영문 소문자, 숫자, . _ - 로 2 ~ 30자여야 합니다.');
+ if(!p)return toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');
  if(!name)return toast('이름을 입력해 주세요.');if(pw.length<8)return toast('초기 비밀번호는 8자 이상이어야 합니다.');
  busy=true;render();
  // 별도 앱 인스턴스로 만들어야 관리자 로그인이 새 계정으로 바뀌지 않는다
  const sec=firebase.apps.find(x=>x.name==='acct')||firebase.initializeApp(FB_CONFIG,'acct');
- try{const c=await sec.auth().createUserWithEmailAndPassword(toEmail(id),pw);await db.doc('users/'+c.user.uid).set({name,loginId:id});await sec.auth().signOut();af={name:'',id:'',pw:''};toast(`${name} 님 계정을 만들었습니다. (ID: ${id})`)}
+ try{const c=await sec.auth().createUserWithEmailAndPassword(toEmail(id),pw);await db.doc('users/'+c.user.uid).set({name,loginId:id,...p});await sec.auth().signOut();af=AF0();toast(`${name} 님 계정을 만들었습니다. (ID: ${id})`)}
  catch(er){toast(er.code==='auth/email-already-in-use'?'이미 있는 ID입니다.':er.code==='auth/weak-password'?'비밀번호가 너무 약합니다.':errMsg(er))}
  busy=false;render()}
 function pickBox(k,id){return id?`<div class="picked"><span>${esc(nm(id))}</span><button type="button" data-act="unpick" data-k="${k}" aria-label="선택 해제">✕</button></div>`:`<div class="pick"><input type="search" data-search="${k}" placeholder="이름으로 검색" autocomplete="off"><div class="hits" id="hits-${k}"></div></div>`}
-function aRoster(){rf=rf||{id:null,dept:'관리부',team:'경영관리팀',pos:'',type:'팀원',hired:'',first:null,second:null};const ed=roster().some(r=>r.id===rf.id);
+// 대상자의 부서 · 팀 · 직급 · 구분 · 입사일은 계정 관리 정보를 쓴다 (예전 계정은 대상자 목록 값)
+const profOfUser=id=>{const u=(allUsers||[]).find(x=>x.id===id)||{},r=roster().find(x=>x.id===id)||{};return{dept:u.dept||r.dept||'',team:u.team||r.team||'',pos:u.pos??r.pos??'',type:u.type||r.type||'팀원',hired:u.hired||r.hired||''}};
+function aRoster(){rf=rf||{id:null,first:null,second:null};const ed=roster().some(r=>r.id===rf.id),pf=rf.id?profOfUser(rf.id):null;
  return `<div class="panel" style="margin-bottom:16px"><div class="tblhead"><h2>${ed?'대상자 정보 수정':'대상자 추가'}</h2></div><div class="form">
  <div><label>임직원</label>${pickBox('person',rf.id)}</div>
- <div><label for="f-dept">부서</label><select id="f-dept" data-rf="dept">${Object.keys(ORG).map(d=>`<option ${rf.dept===d?'selected':''}>${d}</option>`).join('')}</select></div>
- <div><label for="f-team">팀</label><select id="f-team" data-rf="team">${(ORG[rf.dept]||[]).map(t=>`<option ${rf.team===t?'selected':''}>${t}</option>`).join('')}</select></div>
- <div><label for="f-pos">직급</label><input id="f-pos" type="text" data-rf="pos" value="${esc(rf.pos)}" placeholder="예: 선임"></div>
- <div><label for="f-type">구분</label><select id="f-type" data-rf="type">${TYPES.map(t=>`<option ${rf.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
- <div><label for="f-hired">입사일 <span class="lab">숫자 8자리</span></label><input id="f-hired" type="text" inputmode="numeric" maxlength="10" data-rf="hired" value="${esc(rf.hired)}" placeholder="예: 20250224" autocomplete="off"></div>
+ <div style="grid-column:span 2"><label>임직원 정보 <span class="lab">계정 관리에서 수정</span></label><p class="note" style="margin:8px 0 0">${pf?(pf.dept?`${esc(pf.dept)} ${esc(pf.team)} · ${esc(pf.pos||'직급 미입력')} · ${esc(pf.type)} · 입사 ${fmtD(pf.hired)}`:'부서 · 팀 정보가 없습니다. 계정 관리 → 정보 수정에서 먼저 넣어 주세요.'):'임직원을 고르면 계정 관리에 넣은 정보가 표시됩니다.'}</p></div>
  <div><label>1차 평가자</label>${pickBox('first',rf.first)}</div>
  <div><label>2차 평가자</label>${pickBox('second',rf.second)}</div>
  <div><button class="btn" data-act="addR" ${rf.id?'':'disabled'}>${ed?'수정 저장':'대상자 추가'}</button>${ed?' <button class="btn ghost" data-act="cancelR">취소</button>':''}</div></div>
@@ -565,10 +579,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='reopen'){const k=b.dataset.k,col=k==='self'?'self':k;closeModal();try{await db.doc(col+'/'+id).update({submitted:false});await setStatus(id,k,false);toast('반려했습니다. 작성자가 다시 수정 · 제출할 수 있습니다.')}catch(er){toast(errMsg(er))}}
  else if(a==='init'){busy=true;try{await db.doc('config/main').set(clone(DEF));toast('기본 설정으로 평가를 열었습니다.')}catch(er){toast(errMsg(er))}busy=false}
  else if(a==='unpick'){rf[b.dataset.k==='person'?'id':b.dataset.k]=null;render()}
- else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf=ex?{...rf,...clone(ex)}:{...rf,id}}else rf[k]=id;render()}
- else if(a==='addR'){if(!rf.id)return;const hd=$('#f-hired');if(hd){const v=normDate(hd.value);if(v==null)return toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');rf.hired=v}if(!rf.first)return toast('1차 평가자를 지정해 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,dept:rf.dept,team:rf.team,pos:String(rf.pos||'').trim(),type:rf.type||'팀원',hired:rf.hired||'',first:rf.first||null,second:rf.second||null});rf=null;setRoster(list,ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
+ else if(a==='hit'){const k=b.dataset.k;names[id]=names[id]||{name:b.textContent};if(k==='person'){const ex=roster().find(r=>r.id===id);rf=ex?{id,first:ex.first,second:ex.second}:{...rf,id}}else rf[k]=id;render()}
+ else if(a==='addR'){if(!rf.id)return;const pf=profOfUser(rf.id);if(!pf.dept)return toast('계정 관리 → 정보 수정에서 부서 · 팀을 먼저 넣어 주세요.');if(!rf.first)return toast('1차 평가자를 지정해 주세요.');const list=roster().filter(r=>r.id!==rf.id),ed=list.length<roster().length;list.push({id:rf.id,...pf,first:rf.first||null,second:rf.second||null});rf=null;setRoster(list,ed?'대상자 정보를 수정했습니다.':'대상자를 추가했습니다.')}
  else if(a==='cancelR'){rf=null;render()}
- else if(a==='editR'){rf={...clone(roster().find(r=>r.id===id))};render();window.scrollTo({top:0})}
+ else if(a==='editA'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;af={...AF0(),...profOfUser(id),uid:id,name:u.name||'',id:u.loginId||''};if(!af.dept){af.dept='관리부';af.team='경영관리팀'}render();window.scrollTo({top:0})}
+ else if(a==='cancelA'){af=AF0();render()}
+ else if(a==='editR'){const ex=roster().find(r=>r.id===id);rf={id,first:ex.first,second:ex.second};render();window.scrollTo({top:0})}
  else if(a==='delR')confirmBox('대상자에서 삭제할까요?',`${esc(nm(id))} 님을 평가 대상자 목록에서 뺍니다. 이미 작성된 평가 내용은 지워지지 않습니다.`,'삭제',()=>setRoster(roster().filter(r=>r.id!==id),'대상자에서 삭제했습니다.'));
  else if(a==='resetCfg'){cfgD=null;render()}
  else if(a==='saveCfg'){busy=true;try{await db.doc('config/main').update(clone(cfgD));cfgD=null;toast('평가 설정을 저장했습니다.')}catch(er){toast(errMsg(er))}busy=false;render()}
@@ -579,16 +595,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.dataset.act==='final'){const g=clone(finals);if(t.value)g[t.dataset.id]={g:t.value,by:me,at:Date.now()};else delete g[t.dataset.id];try{await db.doc('final/grades').set({grades:g})}catch(er){toast(errMsg(er))}}
  else if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);render()}
- else if(t.dataset.rf==='hired'){const v=normDate(t.value);if(v==null){toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');t.focus();return}rf.hired=v;t.value=v}
- else if(t.dataset.rf){rf[t.dataset.rf]=t.value;if(t.dataset.rf==='dept')rf.team=ORG[t.value][0];if(t.dataset.rf!=='pos')render()}
+ else if(t.dataset.af==='hired'){const v=normDate(t.value);if(v==null){toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');t.focus();return}af.hired=v;t.value=v}
+ else if(t.dataset.af&&t.tagName==='SELECT'){af[t.dataset.af]=t.value;if(t.dataset.af==='dept'){af.team=ORG[t.value][0];render()}}
  else if(t.dataset.c){if(t.dataset.date!=null){const v=normDate(t.value);if(v==null){toast('날짜는 261223 또는 20261223처럼 숫자로 입력해 주세요.');t.focus();return}t.value=v}cfgD[t.dataset.c]=t.value}
 });
 document.addEventListener('input',async e=>{const t=e.target;
  if(t.hasAttribute('data-num')){let v=t.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,3);if(+v>100)v='100';if(v!==t.value)t.value=v}
  if(t.dataset.date!=null){const n=t.value.replace(/\D/g,'');if(/^\d{6}$/.test(n)&&t.value===n&&normDate(n))t.value=normDate(n)}
  if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine()}
- else if(t.dataset.rf==='pos')rf.pos=t.value;
- else if(t.dataset.rf==='hired'){const d=t.value.replace(/\D/g,'');if(/^\d{8}$/.test(d)&&normDate(d)){t.value=rf.hired=normDate(d)}}
+ else if(t.dataset.af==='hired'){const d=t.value.replace(/\D/g,'');af.hired=t.value;if(/^\d{8}$/.test(d)&&normDate(d)){t.value=af.hired=normDate(d)}}
  else if(t.dataset.c)cfgD[t.dataset.c]=t.value;
  else if(t.dataset.af)af[t.dataset.af]=t.value;
  else if(t.dataset.search)showHits(t);
@@ -621,7 +636,7 @@ async function delAcct(id){const pw=$('#dpw').value,btn=$('#delForm .danger'),cu
 async function savePm(id){const v=x=>{const s=$('#pm-'+x).value.trim();return s===''?null:+s};const p={perf:v('perf'),comp:v('comp')};
  if([p.perf,p.comp].some(x=>x!=null&&!(x>=0&&x<=100)))return toast('PM 점수는 0 ~ 100 사이로 넣어 주세요.');
  const all=clone(pmScores);all[id]=p;try{await db.doc('final/pm').set({scores:all});toast('PM 점수를 저장했습니다.');detail(id)}catch(er){toast(errMsg(er))}}
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;if(f==='loginForm')doLogin();else if(f==='acctForm')createAcct();else if(f==='pwForm')changePw();else if(f==='delForm')delAcct(e.target.dataset.id);else if(f==='pmForm')savePm(e.submitter?.dataset.id||e.target.querySelector('[data-id]').dataset.id)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;if(f==='loginForm')doLogin();else if(f==='acctForm')af.uid?saveAcct():createAcct();else if(f==='pwForm')changePw();else if(f==='delForm')delAcct(e.target.dataset.id);else if(f==='pmForm')savePm(e.submitter?.dataset.id||e.target.querySelector('[data-id]').dataset.id)});
 
 // 사용자 디렉터리: 관리자가 만든 계정이 users/{uid}에 {name, loginId, disabled?}로 저장된다.
 let allUsers=null;
