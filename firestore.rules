@@ -18,6 +18,12 @@ service cloud.firestore {
     function isFirst(t)  { return staff() && hasLine(t) && line(t).get('first', '') == request.auth.uid; }
     function isSecond(t) { return staff() && hasLine(t) && line(t).get('second', '') == request.auth.uid; }
     function notSubmitted() { return resource == null || resource.data.get('submitted', false) != true; }
+    // 평가 기간 중: 오늘(한국 시간)이 config/main 의 마감일(YYYY-MM-DD) 이하면 제출 후에도 수정 가능
+    function beforeDue(k) {
+      let t = request.time + duration.value(9, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day()
+        <= int(get(/databases/$(database)/documents/config/main).data.get(k, '0').replace('-', ''));
+    }
 
     match /users/{id}  {
       allow read: if staff() || (request.auth != null && request.auth.uid == id);
@@ -33,22 +39,22 @@ service cloud.firestore {
     match /config/{d}  { allow read: if staff(); allow write: if isAdmin(); }
     match /lines/{id}  { allow read: if staff(); allow write: if isAdmin(); }
     match /status/{id} { allow read: if staff(); allow write: if isMe(id) || isFirst(id) || isSecond(id) || isAdmin(); }
-    // 자기평가: 본인은 제출 전까지만 수정, 평가자는 제출된 것만 읽기, 반려는 관리자만
+    // 자기평가: 본인은 제출 전, 또는 마감일까지 수정, 평가자는 제출된 것만 읽기, 반려는 관리자만
     match /self/{id} {
       allow read: if isMe(id) || isAdmin()
         || ((isFirst(id) || isSecond(id)) && resource != null && resource.data.submitted == true);
-      allow write: if isAdmin() || (isMe(id) && notSubmitted());
+      allow write: if isAdmin() || (isMe(id) && (notSubmitted() || beforeDue('selfDue')));
     }
     // 1차 평가: 1차 평가자가 제출 전까지 작성, 2차 평가자는 제출된 것만 참고
     match /first/{id} {
       allow read: if isAdmin() || isFirst(id)
         || (isSecond(id) && resource != null && resource.data.submitted == true);
-      allow write: if isAdmin() || (isFirst(id) && notSubmitted());
+      allow write: if isAdmin() || (isFirst(id) && (notSubmitted() || beforeDue('firstDue')));
     }
     // 2차 평가: 2차 평가자만 (피평가자 · 1차 평가자는 볼 수 없음)
     match /second/{id} {
       allow read: if isAdmin() || isSecond(id);
-      allow write: if isAdmin() || (isSecond(id) && notSubmitted());
+      allow write: if isAdmin() || (isSecond(id) && (notSubmitted() || beforeDue('secondDue')));
     }
     match /final/{d}   { allow read, write: if isAdmin(); }
   }
