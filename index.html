@@ -22,6 +22,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .top{background:var(--navy);color:#fff;border-bottom:1px solid rgb(255 255 255/.1);position:sticky;top:0;z-index:10}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;min-height:72px}
+.who{font-size:14px;color:var(--sky);white-space:nowrap;padding-left:16px;border-left:1px solid rgb(255 255 255/.2)}.who b{color:#fff;font-weight:600}.who small{font-size:12px;margin-left:6px;padding:2px 8px;border:1px solid rgb(255 255 255/.3);border-radius:99px}
 .brand{display:flex;align-items:center;gap:14px;margin-right:auto;color:#fff;text-decoration:none}
 .logo{display:block;width:auto;height:22px}
 .brand b{font-size:16px;font-weight:600;padding-left:14px;border-left:1px solid rgb(255 255 255/.3);line-height:1.2}
@@ -202,6 +203,7 @@ td select{min-height:36px;padding:4px 8px;width:auto}
     <a href="#eval" data-v="eval" hidden>평가하기</a>
     <a href="#admin" data-v="admin" hidden>인사 관리</a>
   </nav>
+  <span class="who" id="who" hidden></span>
   <button class="btn ghost sm" data-act="pw" id="pwbtn" hidden>비밀번호 변경</button>
   <button class="btn ghost sm" data-act="logout" id="logout" hidden>로그아웃</button>
 </div></header>
@@ -279,6 +281,7 @@ function normDate(s){s=String(s||'').trim();if(!s)return'';let y,m,d;const g=s.m
  if(g)[y,m,d]=g.slice(1).map(Number);else if(/^\d{8}$/.test(n))[y,m,d]=[+n.slice(0,4),+n.slice(4,6),+n.slice(6)];else if(/^\d{6}$/.test(n))[y,m,d]=[2000+ +n.slice(0,2),+n.slice(2,4),+n.slice(4)];else return null;
  const t=new Date(y,m-1,d);if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d||y<1950)return null;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
 const fmtD=s=>s?String(s).replaceAll('-','.'):'-';
+const EVI_TO='경영관리팀장 백성욱 부장',EVI_MAIL='sw0927@bydasensor.com',eviLink=(subj)=>`<a href="mailto:${EVI_MAIL}${subj?'?subject='+encodeURIComponent(subj):''}">${EVI_MAIL}</a>`;
 const todayKST=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'}),openTill=due=>!!due&&todayKST()<=due,begun=k=>!cfg?.[k]||todayKST()>=cfg[k];
 // 평가자는 자기 차수의 평가 시작일부터 피평가자 평가서를 본다
 const see1=r=>r.first===me&&begun('firstFrom'),see2=r=>r.second===me&&begun('secondFrom');
@@ -314,7 +317,7 @@ function vGuide(){const c=cfg,ev=admin||myTargets().length>0;
  <div class="card"><span class="tag">01</span><h3 style="margin-top:8px">기본 정보 확인</h3><p class="note" style="margin:0">부서 · 구분 · 1차 평가자는 경영관리팀이 넣어 두었습니다. 다르면 경영관리팀장에게 알려 주세요.</p></div>
  <div class="card"><span class="tag">02</span><h3 style="margin-top:8px">Ⅰ ~ Ⅵ 작성</h3><p class="note" style="margin:0">‘내 자기평가’에서 칸을 채우고 수시로 임시저장합니다. 막히면 각 칸의 ‘작성 예시’를 봅니다.</p></div>
  <div class="card"><span class="tag">03</span><h3 style="margin-top:8px">${dayLabel(c.selfDue)}까지 제출</h3><p class="note" style="margin:0">오른쪽 확인 목록이 모두 채워지면 제출합니다. 마감일까지는 제출 후에도 고쳐서 다시 제출할 수 있습니다.</p></div>
- <div class="card"><span class="tag">04</span><h3 style="margin-top:8px">증빙은 zip 1개로</h3><p class="note" style="margin:0">첨부 자료가 있으면 2026평가_부서_성명_자기.zip으로 묶어 경영관리팀장에게 사내 메일로 보냅니다. 없어도 감점은 없습니다.</p></div></div></section>
+ <div class="card"><span class="tag">04</span><h3 style="margin-top:8px">증빙은 zip 1개로</h3><p class="note" style="margin:0">근거 자료가 있으면 2026평가_부서_성명_자기.zip으로 묶어 ${EVI_TO}(${eviLink()})에게 메일로 보냅니다. 평가서는 이 홈페이지에서만 작성합니다. 없어도 감점은 없습니다.</p></div></div></section>
  <section class="sec"><h2><span class="rn">03</span> 성과 · 역량 · 태도, 세 가지를 따로 봅니다</h2><div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>지표</th><th>무엇을 보나</th><th>작성 칸</th><th class="r">팀원</th><th class="r">리더 (팀장 · PM)</th></tr></thead><tbody>
  <tr><td><b>성과</b></td><td>무엇을, 얼마나 해냈나. 목표 대비 실적 · 수치 · 산출물</td><td>Ⅰ 주요 성과 3 ~ 5개</td><td class="r">60%</td><td class="r">70%</td></tr>
  <tr><td><b>역량</b></td><td>그 결과를 어떻게 해냈나. ① 직무 전문성 ② 팀원: 업무 수행 · 문제해결 / 리더: 조직 운영 · 리더십</td><td>Ⅱ 사례 1 ~ 2개</td><td class="r">20%</td><td class="r">20%</td></tr>
@@ -376,7 +379,7 @@ function vSelf(){const r=roster().find(x=>x.id===me);
  ${KEYS.map(k=>`<tr><td style="padding-top:16px"><b>${KN[k]}</b></td><td>${inp(C,`selfScore.${k}`,d.selfScore[k],lock,{type:'number',aria:`${KN[k]} 자기 점수`})}</td><td>${inp(C,`selfWhy.${k}`,d.selfWhy[k],lock,{aria:`${KN[k]} 점수 이유`})}</td></tr>`).join('')}
  </tbody></table></div><details class="ex" style="margin-top:12px"><summary>점수 기준 보기</summary>${meaningTable()}<div style="margin-top:12px">${behavTable(t)}</div></details></section>`;
  const s6=`<section class="sec cr"><h2><span class="rn">Ⅵ</span> 첨부 자료 <small>선택 · 없어도 감점 없음</small></h2>
- <div class="hint">증빙이 있으면 파일명 앞에 성과 No를 붙이고 (예: 01_검수확인서.pdf), 파일을 <b>zip 1개</b>(2026평가_부서_성명_자기.zip)로 묶어 <b>경영관리팀장에게 사내 메일</b>로 보냅니다. 이 표에는 목록만 적습니다. 고객 개인정보 · 대외비 원본은 넣지 마세요 (필요한 부분만 캡처 · 요약).</div>
+ <div class="hint">증빙이 있으면 파일명 앞에 성과 No를 붙이고 (예: 01_검수확인서.pdf), 파일을 <b>zip 1개</b>(2026평가_부서_성명_자기.zip)로 묶어 <b>${EVI_TO}</b>(${eviLink(`2026평가_${r.dept}_${nm(me)}_자기 근거자료`)})에게 메일로 보냅니다. 이 표에는 목록만 적습니다. 고객 개인정보 · 대외비 원본은 넣지 마세요 (필요한 부분만 캡처 · 요약).</div>
  <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th>파일명</th><th style="width:120px">관련 성과 No</th><th>무엇을 보여주나</th></tr></thead><tbody>
  ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${inp(C,`attach.${i}.what`,a.what,lock,{ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td></tr>`).join('')}
  </tbody></table></div><p class="note">넣으면 좋은 자료: 검수확인서 · 시험성적서 · 계약서 · 결과 보고서 · 수치 집계표 · 칭찬 메일</p></section>`;
@@ -498,6 +501,7 @@ async function loadNames(){if(!user)return;const ids=needIds().filter(i=>!names[
 function render(){
  $('#cycle').textContent=cfg?`${cfg.cycle} · 평가 대상 기간 ${cfg.period}`:'';
  const ev=myTargets().length>0,on=!!db&&!!cfg;
+ if(me&&names[me]){const w=$('#who'),p=names[me];w.hidden=false;w.innerHTML=`<b>${esc(p.name||'')}</b> ${esc(p.loginId||'')}<small>${admin?'관리자':ev?'평가자':'직원'}</small>`}
  for(const a of document.querySelectorAll('nav a'))a.hidden=!on||(a.dataset.v==='eval'&&!ev)||(a.dataset.v==='admin'&&!admin);
  const v=(view==='eval'&&!ev)||(view==='admin'&&!admin)?'self':view;
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
@@ -524,7 +528,7 @@ async function saveSelf(submit){const d=clone(dSelf||normS(mySelf));
  if(submit){const bad=selfChecks(d).filter(c=>!c[1]);if(bad.length)return toast('제출 전 확인: '+bad.map(c=>c[0].replace(/ \(.*\)$/,'')).join(', '));
   if(d.perf.some(p=>p.share!==''&&!isInt100(p.share)))return toast('기여도는 0 ~ 100 사이 숫자로 적어 주세요.')}
  const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc('self/'+me).set(d);if(submit)await setStatus(me,'self',true);dSelf=null;toast(submit?'자기평가를 제출했습니다.':'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
- submit?confirmBox('자기평가를 제출할까요?','제출하면 경영관리팀과 평가자에게 전달됩니다. 마감일까지는 고쳐서 다시 제출할 수 있습니다. 첨부 자료가 있으면 zip 1개로 묶어 경영관리팀장에게 사내 메일로 보내 주세요.','제출',go):go()}
+ submit?confirmBox('자기평가를 제출할까요?','제출하면 경영관리팀과 평가자에게 전달됩니다. 마감일까지는 고쳐서 다시 제출할 수 있습니다. 근거 자료가 있으면 zip 1개로 묶어 '+EVI_TO+'('+EVI_MAIL+')에게 메일로 보내 주세요.','제출',go):go()}
 async function saveEval(ctx,submit){const id=sel,k=ctx+':'+id,col=ctx==='e1'?'first':'second',d=clone(dEval[k]||normE((ctx==='e1'?allFirst:allSecond)[id]));
  if(submit){for(const x of KEYS){if(!isInt100(d.scores[x]))return toast(`${KN[x]} 점수를 0 ~ 100 정수로 넣어 주세요.`);const v=+d.scores[x];if((v<60||v>=90)&&!String(d.why[x]).trim())return toast(`${KN[x]} ${v}점: 60점 미만 · 90점 이상은 근거가 필요합니다.`)}}
  const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc(col+'/'+id).set(d);if(submit)await setStatus(id,col,true);delete dEval[k];toast(submit?`${nm(id)} 님의 ${ctx==='e1'?'1차':'2차'} 평가를 제출했습니다.`:'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
