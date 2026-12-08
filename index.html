@@ -515,7 +515,7 @@ async function loadNames(){if(!user)return;const ids=needIds().filter(i=>!names[
 function render(){
  $('#cycle').textContent=cfg?`${cfg.cycle} · 평가 대상 기간 ${cfg.period}`:'';
  const ev=myTargets().length>0,on=!!db&&!!cfg;
- if(me&&names[me]){const w=$('#who'),p=names[me];w.hidden=false;w.innerHTML=`<b>${esc(p.name||'')}</b> ${esc(p.loginId||'')}<small>${admin?'관리자':ev?'평가자':'직원'}</small>`}
+ if(me&&names[me]){const w=$('#who'),p=names[me],rr=roster().find(x=>x.id===me)||{},tp=[p.team||rr.team,p.pos||rr.pos].filter(Boolean).join(' · ');w.hidden=false;w.innerHTML=`<b>${esc(p.name||'')}</b> ${esc(p.loginId||'')}${tp?` · ${esc(tp)}`:''}<small>${admin?'관리자':ev?'평가자':'직원'}</small>`}
  for(const a of document.querySelectorAll('nav a'))a.hidden=!on||(a.dataset.v==='eval'&&!ev)||(a.dataset.v==='admin'&&!admin);
  const v=(view==='eval'&&!ev)||(view==='admin'&&!admin)?'self':view;
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
