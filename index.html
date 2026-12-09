@@ -362,8 +362,8 @@ function vSelf(){const r=roster().find(x=>x.id===me);
  const s1=`<section class="sec cr"><h2><span class="rn">Ⅰ</span> 성과 <small>주요 성과 3 ~ 5개 (더 있으면 7개까지) · 가중치 ${pct(w.perf)}</small></h2>
  <div class="hint"><b>성과 = 올해 무엇을, 얼마나 해냈나 (결과).</b> 목표 대비 결과를 숫자로 (기간 · 건수 · 금액 · 품질). 여럿이 함께 한 일은 내 역할과 기여도(%)를 분명히.</div>
  <details class="ex"><summary>작성 예시 보기</summary><div class="exg"><div class="bad"><b>✕ 안좋은 예 — 판단할 근거가 없음</b>레이더 개발을 열심히 함</div><div class="good"><b>○ 좋은 예 — 무엇을 · 얼마나 · 내 역할 · 근거</b>레이더 v2 펌웨어 신호처리 모듈 단독 개발 (기여 70%). 탐지율 95% → 98.5%, 오탐 12% → 4%. 근거: 시험성적서</div></div></details>
- <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th style="width:26%;min-width:180px">목표 · 과제</th><th style="width:62%;min-width:260px">결과 (수치 · 산출물)</th><th style="width:10%;min-width:96px">본인 기여도(%)</th></tr></thead><tbody>
- ${d.perf.map((p,i)=>`<tr><td class="no">${i+1}</td><td>${txa(C,`perf.${i}.goal`,p.goal,lock,{cls:'sm',ph:i===0?'예) 가평군 긴급차량우선신호 S/W 1차 납품':'',aria:`성과 ${i+1} 목표 · 과제`})}</td><td>${txa(C,`perf.${i}.result`,p.result,lock,{cls:'sm',ph:i===0?'예) 6월 납품 완료. 검수 결함 3건 → 0건 (2주 내 수정)':'',aria:`성과 ${i+1} 결과`})}</td><td>${inp(C,`perf.${i}.share`,p.share,lock,{type:'number',ph:i===0?'70':'',aria:`성과 ${i+1} 기여도`})}</td></tr>`).join('')}
+ <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th style="width:26%;min-width:180px">목표 · 과제</th><th style="width:62%;min-width:260px">결과 (수치 · 산출물)</th><th style="width:10%;min-width:96px">본인 기여도(%)</th>${lock?'':'<th style="width:52px"></th>'}</tr></thead><tbody>
+ ${d.perf.map((p,i)=>`<tr><td class="no">${i+1}</td><td>${txa(C,`perf.${i}.goal`,p.goal,lock,{cls:'sm',ph:i===0?'예) 가평군 긴급차량우선신호 S/W 1차 납품':'',aria:`성과 ${i+1} 목표 · 과제`})}</td><td>${txa(C,`perf.${i}.result`,p.result,lock,{cls:'sm',ph:i===0?'예) 6월 납품 완료. 검수 결함 3건 → 0건 (2주 내 수정)':'',aria:`성과 ${i+1} 결과`})}</td><td>${inp(C,`perf.${i}.share`,p.share,lock,{type:'number',ph:i===0?'70':'',aria:`성과 ${i+1} 기여도`})}</td>${lock?'':`<td><button class="btn ghost sm" data-act="delPerf" data-id="${i}" aria-label="성과 ${i+1} 칸 삭제" ${d.perf.length<=5?'disabled':''}>✕</button></td>`}</tr>`).join('')}
  </tbody></table></div>${!lock&&d.perf.length<7?`<button class="btn ghost sm" data-act="addPerf" style="margin-top:8px">+ 성과 칸 추가 (${d.perf.length}/7)</button>`:''}</section>`;
  const s2=`<section class="sec cr"><h2><span class="rn">Ⅲ</span> 역량 <small>사례 1 ~ 2개 · 가중치 ${pct(w.comp)}</small></h2>
  <div class="hint"><b>역량 = 그 결과를 어떻게 해냈나.</b> 상황 → 내가 한 일 → 결과 · 배운 점 순서로. 성과 칸의 결과를 반복하지 말고, 해낸 방법을 씁니다.</div>
@@ -574,6 +574,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='saveEval')saveEval(b.dataset.ctx,false);else if(a==='submitEval')saveEval(b.dataset.ctx,true);
  else if(a==='addAttach'){const d=draft('self');if(d.attach.length<30){d.attach.push({file:'',perfNo:'',what:''});stLine();render()}}
  else if(a==='delAttach'){const d=draft('self');if(d.attach.length>1){d.attach.splice(+id,1);stLine();render()}}
+ else if(a==='delPerf'){const d=draft('self');if(d.perf.length>5){d.perf.splice(+id,1);stLine();render()}}
  else if(a==='addPerf'){const d=draft('self');if(d.perf.length<7){d.perf.push({goal:'',result:'',share:'',evidence:''});stLine();render()}}
  else if(a==='pick'){sel=id;render();window.scrollTo({top:0})}
  else if(a==='atab'){aTab=b.dataset.k;render()}
