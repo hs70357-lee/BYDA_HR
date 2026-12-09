@@ -349,17 +349,17 @@ function vGuide(){const c=cfg,ev=admin||myTargets().length>0;
  ['증빙 자료가 없으면 감점인가요?','아니요. 첨부는 선택이고, 없어도 감점은 없습니다.'],
  ['연차 · 육아휴직을 쓴 게 평가에 영향이 있나요?','아니요. 법정 휴가 · 휴직 사용은 평가 근거로 쓰지 않습니다.'],
  ['올해 중간에 팀이나 평가자가 바뀌었어요','평가일 현재의 평가자가 평가합니다. 올해 1.1 ~ 12.31 동안 한 일을 모두 성과 칸에 씁니다.'],
- ['제출한 뒤에 고치고 싶어요','경영관리팀장에게 반려를 요청하면 다시 수정 · 제출할 수 있습니다.']].map(q=>`<div class="card"><h3 style="font-size:15.5px">Q. ${q[0]}</h3><p class="note" style="margin:4px 0 0;font-size:14px">${q[1]}</p></div>`).join('')}</div>
+ ['제출한 뒤에 고치고 싶어요','평가 기간(제출 마감일)이 끝나기 전까지는 제출한 뒤에도 자유롭게 고쳐서 다시 제출할 수 있습니다. 마감일이 지난 뒤 수정이 필요하면 경영관리팀장에게 반려를 요청해 주세요.']].map(q=>`<div class="card"><h3 style="font-size:15.5px">Q. ${q[0]}</h3><p class="note" style="margin:4px 0 0;font-size:14px">${q[1]}</p></div>`).join('')}</div>
  <p class="note">궁금한 점은 경영관리팀장에게 물어보세요.</p></section>`}
 
 // ───────── 자기평가 ─────────
 function selfChecks(d){const pf=d.perf.filter(p=>p.goal.trim()&&p.result.trim()).length,cp=[d.comp.expert,d.comp.second].filter(x=>x.trim()).length,at=d.att.filter(a=>a.trait&&a.text.trim()).length;
- return[[`성과 3개 이상, 숫자로 (현재 ${pf}개)`,pf>=3],[`역량 사례 1 ~ 2개 (현재 ${cp}개)`,cp>=1],[`태도 사례 1 ~ 3개, 인재상 선택 (현재 ${at}개)`,at>=1&&!d.att.some(a=>a.text.trim()&&!a.trait)],['아쉬운 점 · 2027년 목표',!!(d.regret.trim()&&d.goal2027.trim())],['자기 점수 3칸 (0 ~ 100 정수)',KEYS.every(k=>isInt100(d.selfScore[k]))]]}
+ return[[`성과 3개 이상, 숫자로 (현재 ${pf}개)`,pf>=3],['성과마다 본인 기여도(%)',d.perf.every(p=>!(p.goal.trim()||p.result.trim())||String(p.share).trim()!=='')],[`역량 사례 1 ~ 2개 (현재 ${cp}개)`,cp>=1],[`태도 사례 1 ~ 3개, 인재상 선택 (현재 ${at}개)`,at>=1&&!d.att.some(a=>a.text.trim()&&!a.trait)],['아쉬운 점 · 2027년 목표',!!(d.regret.trim()&&d.goal2027.trim())],['자기 점수 3칸 (0 ~ 100 정수)',KEYS.every(k=>isInt100(d.selfScore[k]))]]}
 // 빨간 칸: 형식 오류는 항상, 빈 필수칸은 제출을 한 번 누른 뒤부터
 let showReq=false;
 function selfBad(d){const b=new Set(),e=s=>!String(s??'').trim();
  if(showReq){let need=3-d.perf.filter(p=>!e(p.goal)&&!e(p.result)).length;
-  d.perf.forEach((p,i)=>{if(e(p.goal)!==e(p.result)){b.add(`perf.${i}.${e(p.goal)?'goal':'result'}`);need--}else if(e(p.goal)&&need>0){b.add(`perf.${i}.goal`);b.add(`perf.${i}.result`);need--}});
+  d.perf.forEach((p,i)=>{const used=!e(p.goal)||!e(p.result)||!e(p.share);if(used||need>0){if(!(!e(p.goal)&&!e(p.result)))need--;for(const k of['goal','result','share'])if(e(p[k]))b.add(`perf.${i}.${k}`)}});
   if(e(d.comp.expert)&&e(d.comp.second)){b.add('comp.expert');b.add('comp.second')}
   d.att.forEach((a,i)=>{if(!e(a.text)&&!a.trait)b.add(`att.${i}.trait`)});
   if(!d.att.some(a=>a.trait&&!e(a.text))){const i=Math.max(0,d.att.findIndex(a=>a.trait||!e(a.text)));if(!d.att[i].trait)b.add(`att.${i}.trait`);if(e(d.att[i].text))b.add(`att.${i}.text`)}
@@ -402,7 +402,7 @@ function vSelf(){const r=roster().find(x=>x.id===me);
  const s6=`<section class="sec cr"><h2><span class="rn">Ⅱ</span> 첨부 자료 <small>선택 · 없어도 감점 없음</small></h2>
  <div class="hint">증빙이 있으면 파일명 앞에 성과 No를 붙이고 (예: 01_검수확인서.pdf), 파일을 <b>zip 1개</b>(2026평가_부서_성명_자기.zip)로 묶어 <b>${EVI_TO}</b>(${eviLink(`2026평가_${r.dept}_${nm(me)}_자기 근거자료`)})에게 메일로 보냅니다. 이 표에는 목록만 적습니다. 고객 개인정보 · 대외비 원본은 넣지 마세요 (필요한 부분만 캡처 · 요약).</div>
  <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th>파일명</th><th style="width:120px">관련 성과 No</th><th>무엇을 보여주나</th>${lock?'':'<th style="width:52px"></th>'}</tr></thead><tbody>
- ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${inp(C,`attach.${i}.what`,a.what,lock,{ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td>${lock?'':`<td><button class="btn ghost sm" data-act="delAttach" data-id="${i}" aria-label="첨부 ${i+1} 칸 삭제" ${d.attach.length<2?'disabled':''}>✕</button></td>`}</tr>`).join('')}
+ ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${txa(C,`attach.${i}.what`,a.what,lock,{cls:'auto',ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td>${lock?'':`<td><button class="btn ghost sm" data-act="delAttach" data-id="${i}" aria-label="첨부 ${i+1} 칸 삭제" ${d.attach.length<2?'disabled':''}>✕</button></td>`}</tr>`).join('')}
  </tbody></table></div>${!lock&&d.attach.length<30?`<button class="btn ghost sm" data-act="addAttach" style="margin-top:8px">+ 첨부 칸 추가 (${d.attach.length}/30)</button>`:''}<p class="note">넣으면 좋은 자료: 검수확인서 · 시험성적서 · 계약서 · 결과 보고서 · 수치 집계표 · 칭찬 메일</p></section>`;
  const wt=`<div class="panel"><div class="lab">가중치 (${esc(t)})</div><table class="mini" style="margin-top:6px"><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td></tr>`).join('')}</tbody></table></div>`;
  return `${sub?`<div class="lock">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. ${lock?'평가 기간이 끝나 수정할 수 없습니다. 수정이 필요하면 경영관리팀장에게 반려를 요청해 주세요.':`마감일 ${dayLabel(cfg.selfDue)}까지 고쳐서 다시 제출할 수 있습니다.`}</div>`:''}<div class="infobar">${info}${wt}</div>
