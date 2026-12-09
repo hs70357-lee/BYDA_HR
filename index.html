@@ -104,6 +104,8 @@ textarea,input[type=text],input[type=password],input[type=number],input[type=dat
 .cr textarea,.cr input,.cr select{background:var(--cream);font-size:12px}
 textarea{resize:vertical;min-height:88px;line-height:1.5}
 textarea.sm{min-height:64px}
+textarea.auto{min-height:44px;height:44px;resize:none;overflow:hidden}
+.cr .req,.cr .req:focus{border-color:#d93025;background:#fff4f4;box-shadow:0 0 0 1px #d93025}
 input:disabled,textarea:disabled,select:disabled{opacity:.8;cursor:default}
 .fld{margin-top:14px}.fld label{display:block;font-weight:500;margin-bottom:6px}
 .fld label small{font-weight:400;color:var(--mute)}
@@ -307,7 +309,7 @@ const comp2=t=>isLead(t)?['조직 운영 · 리더십','이끄는 것']:['업무
 
 // 입력 칸: ctx(self/e1/e2) + 경로(p)로 초안 객체에 바로 저장
 const inp=(ctx,p,v,lock,o={})=>`<input type="text" data-ctx="${ctx}" data-p="${p}" value="${esc(v)}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.type==='number'?'inputmode="numeric" maxlength="3" autocomplete="off" data-num':''} ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''}>`;
-const txa=(ctx,p,v,lock,o={})=>`<textarea data-ctx="${ctx}" data-p="${p}" ${o.id?`id="${o.id}"`:''} class="${o.cls||''}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''}>${esc(v)}</textarea>`;
+const txa=(ctx,p,v,lock,o={})=>`<textarea ${o.cls==='auto'?'rows="1"':''} data-ctx="${ctx}" data-p="${p}" ${o.id?`id="${o.id}"`:''} class="${o.cls||''}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.aria?`aria-label="${esc(o.aria)}"`:''} ${lock?'disabled':''}>${esc(v)}</textarea>`;
 
 // ───────── 안내 ─────────
 function behavTable(type){const bs=BEHAV.filter(b=>!b[1]||b[1]==='공통'||!type||b[1]===(isLead(type)?'리더':'팀원'));
@@ -353,6 +355,20 @@ function vGuide(){const c=cfg,ev=admin||myTargets().length>0;
 // ───────── 자기평가 ─────────
 function selfChecks(d){const pf=d.perf.filter(p=>p.goal.trim()&&p.result.trim()).length,cp=[d.comp.expert,d.comp.second].filter(x=>x.trim()).length,at=d.att.filter(a=>a.trait&&a.text.trim()).length;
  return[[`성과 3개 이상, 숫자로 (현재 ${pf}개)`,pf>=3],[`역량 사례 1 ~ 2개 (현재 ${cp}개)`,cp>=1],[`태도 사례 1 ~ 3개, 인재상 선택 (현재 ${at}개)`,at>=1&&!d.att.some(a=>a.text.trim()&&!a.trait)],['아쉬운 점 · 2027년 목표',!!(d.regret.trim()&&d.goal2027.trim())],['자기 점수 3칸 (0 ~ 100 정수)',KEYS.every(k=>isInt100(d.selfScore[k]))]]}
+// 빨간 칸: 형식 오류는 항상, 빈 필수칸은 제출을 한 번 누른 뒤부터
+let showReq=false;
+function selfBad(d){const b=new Set(),e=s=>!String(s??'').trim();
+ if(showReq){let need=3-d.perf.filter(p=>!e(p.goal)&&!e(p.result)).length;
+  d.perf.forEach((p,i)=>{if(e(p.goal)!==e(p.result)){b.add(`perf.${i}.${e(p.goal)?'goal':'result'}`);need--}else if(e(p.goal)&&need>0){b.add(`perf.${i}.goal`);b.add(`perf.${i}.result`);need--}});
+  if(e(d.comp.expert)&&e(d.comp.second)){b.add('comp.expert');b.add('comp.second')}
+  d.att.forEach((a,i)=>{if(!e(a.text)&&!a.trait)b.add(`att.${i}.trait`)});
+  if(!d.att.some(a=>a.trait&&!e(a.text))){const i=Math.max(0,d.att.findIndex(a=>a.trait||!e(a.text)));if(!d.att[i].trait)b.add(`att.${i}.trait`);if(e(d.att[i].text))b.add(`att.${i}.text`)}
+  if(e(d.regret))b.add('regret');if(e(d.goal2027))b.add('goal2027');
+  KEYS.forEach(k=>{if(!isInt100(d.selfScore[k]))b.add(`selfScore.${k}`)})}
+ d.perf.forEach((p,i)=>{if(p.share!==''&&!isInt100(p.share))b.add(`perf.${i}.share`)});
+ return b}
+function markSelf(){const b=selfBad(dSelf||normS(mySelf));for(const el of document.querySelectorAll('[data-ctx="self"][data-p]'))el.classList.toggle('req',b.has(el.dataset.p))}
+const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
 function vSelf(){const r=roster().find(x=>x.id===me);
  if(!r)return empty('평가 대상자로 등록되어 있지 않습니다','경영관리팀 이한솔 대리에게 문의해 주세요.'+(admin?' 인사 관리 → 대상자 관리에서 등록할 수 있습니다.':''));
  const d=dSelf||normS(mySelf),sub=!!mySelf?.submitted,lock=sub&&!openTill(cfg.selfDue),t=r.type||'팀원',w=W(t),C='self',[c2,c2s]=comp2(t);
@@ -363,7 +379,7 @@ function vSelf(){const r=roster().find(x=>x.id===me);
  <div class="hint"><b>성과 = 올해 무엇을, 얼마나 해냈나 (결과).</b> 목표 대비 결과를 숫자로 (기간 · 건수 · 금액 · 품질). 여럿이 함께 한 일은 내 역할과 기여도(%)를 분명히.</div>
  <details class="ex"><summary>작성 예시 보기</summary><div class="exg"><div class="bad"><b>✕ 안좋은 예 — 판단할 근거가 없음</b>레이더 개발을 열심히 함</div><div class="good"><b>○ 좋은 예 — 무엇을 · 얼마나 · 내 역할 · 근거</b>레이더 v2 펌웨어 신호처리 모듈 단독 개발 (기여 70%). 탐지율 95% → 98.5%, 오탐 12% → 4%. 근거: 시험성적서</div></div></details>
  <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th style="width:26%;min-width:180px">목표 · 과제</th><th style="width:62%;min-width:260px">결과 (수치 · 산출물)</th><th style="width:10%;min-width:96px">본인 기여도(%)</th>${lock?'':'<th style="width:52px"></th>'}</tr></thead><tbody>
- ${d.perf.map((p,i)=>`<tr><td class="no">${i+1}</td><td>${txa(C,`perf.${i}.goal`,p.goal,lock,{cls:'sm',ph:i===0?'예) 가평군 긴급차량우선신호 S/W 1차 납품':'',aria:`성과 ${i+1} 목표 · 과제`})}</td><td>${txa(C,`perf.${i}.result`,p.result,lock,{cls:'sm',ph:i===0?'예) 6월 납품 완료. 검수 결함 3건 → 0건 (2주 내 수정)':'',aria:`성과 ${i+1} 결과`})}</td><td>${inp(C,`perf.${i}.share`,p.share,lock,{type:'number',ph:i===0?'70':'',aria:`성과 ${i+1} 기여도`})}</td>${lock?'':`<td><button class="btn ghost sm" data-act="delPerf" data-id="${i}" aria-label="성과 ${i+1} 칸 삭제" ${d.perf.length<=5?'disabled':''}>✕</button></td>`}</tr>`).join('')}
+ ${d.perf.map((p,i)=>`<tr><td class="no">${i+1}</td><td>${txa(C,`perf.${i}.goal`,p.goal,lock,{cls:'auto',ph:i===0?'예) 가평군 긴급차량우선신호 S/W 1차 납품':'',aria:`성과 ${i+1} 목표 · 과제`})}</td><td>${txa(C,`perf.${i}.result`,p.result,lock,{cls:'auto',ph:i===0?'예) 6월 납품 완료. 검수 결함 3건 → 0건 (2주 내 수정)':'',aria:`성과 ${i+1} 결과`})}</td><td>${inp(C,`perf.${i}.share`,p.share,lock,{type:'number',ph:i===0?'70':'',aria:`성과 ${i+1} 기여도`})}</td>${lock?'':`<td>${i>=5?`<button class="btn ghost sm" data-act="delPerf" data-id="${i}" aria-label="성과 ${i+1} 칸 삭제">✕</button>`:''}</td>`}</tr>`).join('')}
  </tbody></table></div>${!lock&&d.perf.length<7?`<button class="btn ghost sm" data-act="addPerf" style="margin-top:8px">+ 성과 칸 추가 (${d.perf.length}/7)</button>`:''}</section>`;
  const s2=`<section class="sec cr"><h2><span class="rn">Ⅲ</span> 역량 <small>사례 1 ~ 2개 · 가중치 ${pct(w.comp)}</small></h2>
  <div class="hint"><b>역량 = 그 결과를 어떻게 해냈나.</b> 상황 → 내가 한 일 → 결과 · 배운 점 순서로. 성과 칸의 결과를 반복하지 말고, 해낸 방법을 씁니다.</div>
@@ -529,6 +545,7 @@ function render(){
  // 다시 그린 뒤에도 쓰던 칸의 커서를 유지한다
  const ae=document.activeElement,fp=ae?.dataset?.p,fc=ae?.dataset?.ctx,fid=ae?.id,s0=ae?.selectionStart,s1=ae?.selectionEnd;
  app.innerHTML=v==='guide'?vGuide():v==='self'?vSelf():v==='eval'?vEval():vAdmin();
+ if(v==='self'){markSelf();document.querySelectorAll('textarea.auto').forEach(fit)}
  const el=fp?document.querySelector(`[data-ctx="${fc}"][data-p="${fp}"]`):fid?document.getElementById(fid):null;
  if(el&&el!==document.body){el.focus({preventScroll:true});try{if(s0!=null)el.setSelectionRange(s0,s1)}catch{}}
  loadNames();
@@ -543,8 +560,8 @@ const setStatus=(id,k,v)=>db.doc('status/'+id).set({[k]:v,at:Date.now()},{merge:
 async function saveSelf(submit){const d=clone(dSelf||normS(mySelf));
  if(submit){if(d.perf.some(p=>p.share!==''&&!isInt100(p.share)))return toast('기여도는 0 ~ 100 사이 숫자로 적어 주세요.')}
  const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc('self/'+me).set(d);if(submit)await setStatus(me,'self',true);dSelf=null;toast(submit?'자기평가를 제출했습니다.':'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
- if(!submit)return go();const ck=selfChecks(d),bad=ck.some(c=>!c[1]);
- confirmBox(bad?'제출 전 확인 — 아직 채우지 않은 항목이 있습니다':'제출 전 확인',`<ul class="ck">${ck.map(c=>`<li class="${c[1]?'on':''}">${esc(c[0])}</li>`).join('')}</ul><p class="note">${bad?'체크되지 않은 항목을 채운 뒤 다시 제출해 주세요.':'제출하면 경영관리팀과 평가자에게 전달되고, 1차 평가자가 사실 확인에 씁니다. 마감일까지는 고쳐서 다시 제출할 수 있습니다. 근거 자료가 있으면 zip 1개로 묶어 '+EVI_TO+'('+EVI_MAIL+')에게 메일로 보내 주세요.'}</p>`,'제출',bad?null:go);
+ if(!submit)return go();const ck=selfChecks(d),bad=ck.some(c=>!c[1]);if(bad){showReq=true;render()}
+ confirmBox(bad?'제출 전 확인 — 아직 채우지 않은 항목이 있습니다':'제출 전 확인',`<ul class="ck">${ck.map(c=>`<li class="${c[1]?'on':''}">${esc(c[0])}</li>`).join('')}</ul><p class="note">${bad?'체크되지 않은 항목을 채운 뒤 다시 제출해 주세요. 채워야 할 칸은 빨간색으로 표시됩니다.':'제출하면 경영관리팀과 평가자에게 전달되고, 1차 평가자가 사실 확인에 씁니다. 마감일까지는 고쳐서 다시 제출할 수 있습니다. 근거 자료가 있으면 zip 1개로 묶어 '+EVI_TO+'('+EVI_MAIL+')에게 메일로 보내 주세요.'}</p>`,'제출',bad?null:go);
  if(bad){const ok=$('#mbody [data-act=ok]');ok.disabled=true;$('#mbody [data-act=close]').textContent='닫기';$('#mbody [data-act=close]').focus()}}
 async function saveEval(ctx,submit){const id=sel,k=ctx+':'+id,col=ctx==='e1'?'first':'second',d=clone(dEval[k]||normE((ctx==='e1'?allFirst:allSecond)[id]));
  if(submit){for(const x of KEYS){if(!isInt100(d.scores[x]))return toast(`${KN[x]} 점수를 0 ~ 100 정수로 넣어 주세요.`);const v=+d.scores[x];if((v<60||v>=90)&&!String(d.why[x]).trim())return toast(`${KN[x]} ${v}점: 60점 미만 · 90점 이상은 근거가 필요합니다.`)}}
@@ -608,7 +625,7 @@ document.addEventListener('change',async e=>{const t=e.target;
 document.addEventListener('input',async e=>{const t=e.target;
  if(t.hasAttribute('data-num')){let v=t.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,3);if(+v>100)v='100';if(v!==t.value)t.value=v}
  if(t.dataset.date!=null){const n=t.value.replace(/\D/g,'');if(/^\d{6}$/.test(n)&&t.value===n&&normDate(n))t.value=normDate(n)}
- if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine()}
+ if(t.dataset.ctx&&t.dataset.p){setPath(draft(t.dataset.ctx),t.dataset.p,t.value);stLine();if(t.dataset.ctx==='self')markSelf();if(t.classList.contains('auto'))fit(t)}
  else if(t.dataset.af==='hired'){const d=t.value.replace(/\D/g,'');af.hired=t.value;if(/^\d{8}$/.test(d)&&normDate(d)){t.value=af.hired=normDate(d)}}
  else if(t.dataset.c)cfgD[t.dataset.c]=t.value;
  else if(t.dataset.af)af[t.dataset.af]=t.value;
