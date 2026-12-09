@@ -135,9 +135,10 @@ td.c,th.c{text-align:center}
 .empty{text-align:center;padding:48px 16px}.empty h2{font-size:24px;margin-bottom:8px}.empty p{color:var(--mute);margin:0}
 
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.layout.one{grid-template-columns:minmax(0,1fr)}
+.infobar{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;align-items:stretch}.infobar>.panel{margin-top:0}
+@media(max-width:760px){.infobar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
-.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
-@media(max-width:1000px){.side{position:static}}
 .ck{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
 .ck li{display:flex;gap:8px;align-items:flex-start}
 .ck li::before{content:"";flex:none;width:16px;height:16px;margin-top:3px;border-radius:4px;border:1.5px solid var(--line)}
@@ -354,7 +355,7 @@ function selfChecks(d){const pf=d.perf.filter(p=>p.goal.trim()&&p.result.trim())
  return[[`성과 3개 이상, 숫자로 (현재 ${pf}개)`,pf>=3],[`역량 사례 1 ~ 2개 (현재 ${cp}개)`,cp>=1],[`태도 사례 1 ~ 3개, 인재상 선택 (현재 ${at}개)`,at>=1&&!d.att.some(a=>a.text.trim()&&!a.trait)],['아쉬운 점 · 2027년 목표',!!(d.regret.trim()&&d.goal2027.trim())],['자기 점수 3칸 (0 ~ 100 정수)',KEYS.every(k=>isInt100(d.selfScore[k]))]]}
 function vSelf(){const r=roster().find(x=>x.id===me);
  if(!r)return empty('평가 대상자로 등록되어 있지 않습니다','경영관리팀 이한솔 대리에게 문의해 주세요.'+(admin?' 인사 관리 → 대상자 관리에서 등록할 수 있습니다.':''));
- const d=dSelf||normS(mySelf),sub=!!mySelf?.submitted,lock=sub&&!openTill(cfg.selfDue),t=r.type||'팀원',w=W(t),C='self',[c2,c2s]=comp2(t),ck=selfChecks(d);
+ const d=dSelf||normS(mySelf),sub=!!mySelf?.submitted,lock=sub&&!openTill(cfg.selfDue),t=r.type||'팀원',w=W(t),C='self',[c2,c2s]=comp2(t);
  const info=`<div class="panel"><div class="lab">${esc(cfg.cycle)} · 자기평가서 · ${esc(cfg.period)} 실적 기준</div><h1 class="nm">${esc(nm(me))}</h1>
  <dl class="meta"><div><dt>부서 · 팀</dt><dd>${esc(r.dept)} ${esc(r.team)}</dd></div><div><dt>직급</dt><dd>${esc(r.pos||'-')}</dd></div><div><dt>직책</dt><dd>${esc(t)}</dd></div><div><dt>입사일</dt><dd>${fmtD(r.hired)}</dd></div><div><dt>1차 평가자</dt><dd>${esc(nm(r.first))}</dd></div><div><dt>제출 기한</dt><dd>${dayLabel(cfg.selfDue)}</dd></div></dl>
  <p class="note">부서 · 직책 · 1차 평가자는 경영관리팀이 넣어 둔 값입니다. 다르면 고치지 말고 경영관리팀장에게 알려 주세요.</p></div>`;
@@ -387,12 +388,10 @@ function vSelf(){const r=roster().find(x=>x.id===me);
  <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th>파일명</th><th style="width:120px">관련 성과 No</th><th>무엇을 보여주나</th></tr></thead><tbody>
  ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${inp(C,`attach.${i}.what`,a.what,lock,{ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td></tr>`).join('')}
  </tbody></table></div><p class="note">넣으면 좋은 자료: 검수확인서 · 시험성적서 · 계약서 · 결과 보고서 · 수치 집계표 · 칭찬 메일</p></section>`;
- const side=`<aside class="side"><div class="panel"><div class="lab">제출 전 확인</div><ul class="ck">${ck.map(c=>`<li class="${c[1]?'on':''}">${esc(c[0])}</li>`).join('')}</ul>
- <p class="note">제출하면 경영관리팀으로 전달되고, 1차 평가자가 사실 확인에 씁니다. 마감일까지는 제출 후에도 고쳐서 다시 제출할 수 있습니다.</p></div>
- <div class="panel"><div class="lab">가중치 (${esc(t)})</div><table class="mini" style="margin-top:6px"><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td></tr>`).join('')}</tbody></table></div></aside>`;
- return `${sub?`<div class="lock">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. ${lock?'평가 기간이 끝나 수정할 수 없습니다. 수정이 필요하면 경영관리팀장에게 반려를 요청해 주세요.':`마감일 ${dayLabel(cfg.selfDue)}까지 고쳐서 다시 제출할 수 있습니다.`}</div>`:''}${info}
- <div class="layout" style="margin-top:16px"><div>${s1}${s2}${s3}${s4}${s5}${s6}
- ${lock?'':`<div class="bar"><span class="st">${dSelf?'저장하지 않은 변경 사항이 있습니다':sub?'제출됨':mySelf?'임시저장됨':'아직 저장하지 않았습니다'}</span>${sub?'':`<button class="btn ghost" data-act="saveSelf" ${busy?'disabled':''}>임시저장</button>`}<button class="btn" data-act="submitSelf" ${busy?'disabled':''}>${sub?'수정 제출':'제출하기'}</button></div>`}</div>${side}</div>`}
+ const wt=`<div class="panel"><div class="lab">가중치 (${esc(t)})</div><table class="mini" style="margin-top:6px"><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td></tr>`).join('')}</tbody></table></div>`;
+ return `${sub?`<div class="lock">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. ${lock?'평가 기간이 끝나 수정할 수 없습니다. 수정이 필요하면 경영관리팀장에게 반려를 요청해 주세요.':`마감일 ${dayLabel(cfg.selfDue)}까지 고쳐서 다시 제출할 수 있습니다.`}</div>`:''}<div class="infobar">${info}${wt}</div>
+ <div class="layout one" style="margin-top:16px"><div>${s1}${s2}${s3}${s4}${s5}${s6}
+ ${lock?'':`<div class="bar"><span class="st">${dSelf?'저장하지 않은 변경 사항이 있습니다':sub?'제출됨':mySelf?'임시저장됨':'아직 저장하지 않았습니다'}</span>${sub?'':`<button class="btn ghost" data-act="saveSelf" ${busy?'disabled':''}>임시저장</button>`}<button class="btn" data-act="submitSelf" ${busy?'disabled':''}>${sub?'수정 제출':'제출하기'}</button></div>`}</div></div>`}
 
 // 제출된 자기평가 읽기 전용 보기 (평가자 · 관리자)
 function selfRead(d,r){d=normS(d);const t=r?.type||'팀원',[c2]=comp2(t),p=s=>`<p>${esc(s)||'<span class="lab">-</span>'}</p>`;
@@ -541,10 +540,11 @@ function confirmBox(title,body,okLabel,fn){$('#mbody').innerHTML=`<h2 style="fon
 function closeModal(){$('#modal').hidden=true;confirmBox.fn=null}
 const setStatus=(id,k,v)=>db.doc('status/'+id).set({[k]:v,at:Date.now()},{merge:true});
 async function saveSelf(submit){const d=clone(dSelf||normS(mySelf));
- if(submit){const bad=selfChecks(d).filter(c=>!c[1]);if(bad.length)return toast('제출 전 확인: '+bad.map(c=>c[0].replace(/ \(.*\)$/,'')).join(', '));
-  if(d.perf.some(p=>p.share!==''&&!isInt100(p.share)))return toast('기여도는 0 ~ 100 사이 숫자로 적어 주세요.')}
+ if(submit){if(d.perf.some(p=>p.share!==''&&!isInt100(p.share)))return toast('기여도는 0 ~ 100 사이 숫자로 적어 주세요.')}
  const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc('self/'+me).set(d);if(submit)await setStatus(me,'self',true);dSelf=null;toast(submit?'자기평가를 제출했습니다.':'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
- submit?confirmBox('자기평가를 제출할까요?','제출하면 경영관리팀과 평가자에게 전달됩니다. 마감일까지는 고쳐서 다시 제출할 수 있습니다. 근거 자료가 있으면 zip 1개로 묶어 '+EVI_TO+'('+EVI_MAIL+')에게 메일로 보내 주세요.','제출',go):go()}
+ if(!submit)return go();const ck=selfChecks(d),bad=ck.some(c=>!c[1]);
+ confirmBox(bad?'제출 전 확인 — 아직 채우지 않은 항목이 있습니다':'제출 전 확인',`<ul class="ck">${ck.map(c=>`<li class="${c[1]?'on':''}">${esc(c[0])}</li>`).join('')}</ul><p class="note">${bad?'체크되지 않은 항목을 채운 뒤 다시 제출해 주세요.':'제출하면 경영관리팀과 평가자에게 전달되고, 1차 평가자가 사실 확인에 씁니다. 마감일까지는 고쳐서 다시 제출할 수 있습니다. 근거 자료가 있으면 zip 1개로 묶어 '+EVI_TO+'('+EVI_MAIL+')에게 메일로 보내 주세요.'}</p>`,'제출',bad?null:go);
+ if(bad){const ok=$('#mbody [data-act=ok]');ok.disabled=true;$('#mbody [data-act=close]').textContent='닫기';$('#mbody [data-act=close]').focus()}}
 async function saveEval(ctx,submit){const id=sel,k=ctx+':'+id,col=ctx==='e1'?'first':'second',d=clone(dEval[k]||normE((ctx==='e1'?allFirst:allSecond)[id]));
  if(submit){for(const x of KEYS){if(!isInt100(d.scores[x]))return toast(`${KN[x]} 점수를 0 ~ 100 정수로 넣어 주세요.`);const v=+d.scores[x];if((v<60||v>=90)&&!String(d.why[x]).trim())return toast(`${KN[x]} ${v}점: 60점 미만 · 90점 이상은 근거가 필요합니다.`)}}
  const go=async()=>{busy=true;render();try{d.submitted=!!submit;d.updatedAt=Date.now();if(submit)d.submittedAt=Date.now();await db.doc(col+'/'+id).set(d);if(submit)await setStatus(id,col,true);delete dEval[k];toast(submit?`${nm(id)} 님의 ${ctx==='e1'?'1차':'2차'} 평가를 제출했습니다.`:'임시저장했습니다.')}catch(e){toast(errMsg(e))}busy=false;render()};
