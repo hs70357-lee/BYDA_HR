@@ -385,9 +385,9 @@ function vSelf(){const r=roster().find(x=>x.id===me);
  </tbody></table></div><details class="ex" style="margin-top:12px"><summary>점수 기준 보기</summary>${meaningTable()}<div style="margin-top:12px">${behavTable(t)}</div></details></section>`;
  const s6=`<section class="sec cr"><h2><span class="rn">Ⅱ</span> 첨부 자료 <small>선택 · 없어도 감점 없음</small></h2>
  <div class="hint">증빙이 있으면 파일명 앞에 성과 No를 붙이고 (예: 01_검수확인서.pdf), 파일을 <b>zip 1개</b>(2026평가_부서_성명_자기.zip)로 묶어 <b>${EVI_TO}</b>(${eviLink(`2026평가_${r.dept}_${nm(me)}_자기 근거자료`)})에게 메일로 보냅니다. 이 표에는 목록만 적습니다. 고객 개인정보 · 대외비 원본은 넣지 마세요 (필요한 부분만 캡처 · 요약).</div>
- <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th>파일명</th><th style="width:120px">관련 성과 No</th><th>무엇을 보여주나</th></tr></thead><tbody>
- ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${inp(C,`attach.${i}.what`,a.what,lock,{ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td></tr>`).join('')}
- </tbody></table></div><p class="note">넣으면 좋은 자료: 검수확인서 · 시험성적서 · 계약서 · 결과 보고서 · 수치 집계표 · 칭찬 메일</p></section>`;
+ <div class="scroll"><table class="ftbl"><thead><tr><th class="c">No</th><th>파일명</th><th style="width:120px">관련 성과 No</th><th>무엇을 보여주나</th>${lock?'':'<th style="width:52px"></th>'}</tr></thead><tbody>
+ ${d.attach.map((a,i)=>`<tr><td class="no">${i+1}</td><td>${inp(C,`attach.${i}.file`,a.file,lock,{ph:i===0?'01_검수확인서.pdf':'',aria:`첨부 ${i+1} 파일명`})}</td><td>${inp(C,`attach.${i}.perfNo`,a.perfNo,lock,{ph:i===0?'1':'',aria:`첨부 ${i+1} 관련 성과`})}</td><td>${inp(C,`attach.${i}.what`,a.what,lock,{ph:i===0?'결함 0건으로 최종 검수 통과':'',aria:`첨부 ${i+1} 설명`})}</td>${lock?'':`<td><button class="btn ghost sm" data-act="delAttach" data-id="${i}" aria-label="첨부 ${i+1} 칸 삭제" ${d.attach.length<2?'disabled':''}>✕</button></td>`}</tr>`).join('')}
+ </tbody></table></div>${!lock&&d.attach.length<30?`<button class="btn ghost sm" data-act="addAttach" style="margin-top:8px">+ 첨부 칸 추가 (${d.attach.length}/30)</button>`:''}<p class="note">넣으면 좋은 자료: 검수확인서 · 시험성적서 · 계약서 · 결과 보고서 · 수치 집계표 · 칭찬 메일</p></section>`;
  const wt=`<div class="panel"><div class="lab">가중치 (${esc(t)})</div><table class="mini" style="margin-top:6px"><tbody>${KEYS.map(k=>`<tr><td>${KN[k]}</td><td class="r">${pct(w[k])}</td></tr>`).join('')}</tbody></table></div>`;
  return `${sub?`<div class="lock">${new Date(mySelf.submittedAt).toLocaleDateString('ko-KR')}에 제출했습니다. ${lock?'평가 기간이 끝나 수정할 수 없습니다. 수정이 필요하면 경영관리팀장에게 반려를 요청해 주세요.':`마감일 ${dayLabel(cfg.selfDue)}까지 고쳐서 다시 제출할 수 있습니다.`}</div>`:''}<div class="infobar">${info}${wt}</div>
  <div class="layout one" style="margin-top:16px"><div>${s1}${s6}${s2}${s3}${s4}${s5}
@@ -572,6 +572,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='togAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u)return;const off=!u.disabled;const go=async()=>{try{await db.doc('users/'+id).update({disabled:off});toast(off?'계정 사용을 중지했습니다.':'계정을 다시 사용할 수 있습니다.')}catch(er){toast(errMsg(er))}};off?confirmBox('계정 사용을 중지할까요?',`${esc(u.name)} 님은 로그인해도 평가 화면에 들어올 수 없게 됩니다. 작성된 평가는 지워지지 않습니다.`,'사용 중지',go):go()}
  else if(a==='saveSelf')saveSelf(false);else if(a==='submitSelf')saveSelf(true);
  else if(a==='saveEval')saveEval(b.dataset.ctx,false);else if(a==='submitEval')saveEval(b.dataset.ctx,true);
+ else if(a==='addAttach'){const d=draft('self');if(d.attach.length<30){d.attach.push({file:'',perfNo:'',what:''});stLine();render()}}
+ else if(a==='delAttach'){const d=draft('self');if(d.attach.length>1){d.attach.splice(+id,1);stLine();render()}}
  else if(a==='addPerf'){const d=draft('self');if(d.perf.length<7){d.perf.push({goal:'',result:'',share:'',evidence:''});stLine();render()}}
  else if(a==='pick'){sel=id;render();window.scrollTo({top:0})}
  else if(a==='atab'){aTab=b.dataset.k;render()}
