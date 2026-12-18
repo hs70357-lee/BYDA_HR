@@ -488,7 +488,7 @@ function aAcct(){const us=(allUsers||[]).slice().sort((a,b)=>String(a.name).loca
  <div><label for="a-name">이름</label><input id="a-name" type="text" data-af="name" value="${esc(af.name)}" required></div>
  <div><label for="a-id">로그인 ID</label><input id="a-id" type="text" data-af="id" value="${esc(af.id)}" autocapitalize="off" autocomplete="off" placeholder="예: hong.gd" ${ed?'disabled':'required'}></div>
  ${profFields(af)}
- ${ed?'':`<div><label for="a-pw">초기 비밀번호</label><div class="pwbox"><input id="a-pw" type="${showPw?'text':'password'}" data-af="pw" value="${esc(af.pw)}" autocomplete="new-password" placeholder="8자 이상" required><button type="button" data-act="eye" aria-label="비밀번호 보기" aria-pressed="${showPw}" title="비밀번호 보기">${showPw?EYEOFF:EYE}</button></div></div>`}
+ ${ed?'':`<div><label for="a-pw">초기 비밀번호</label><div class="pwbox"><input id="a-pw" type="${showPw?'text':'password'}" data-af="pw" value="${esc(af.pw)}" autocomplete="new-password" placeholder="8자 이상 · 영문 소문자와 숫자 포함" required><button type="button" data-act="eye" aria-label="비밀번호 보기" aria-pressed="${showPw}" title="비밀번호 보기">${showPw?EYEOFF:EYE}</button></div></div>`}
  <div><button class="btn" ${busy?'disabled':''}>${ed?'정보 저장':'계정 생성'}</button>${ed?' <button type="button" class="btn ghost" data-act="cancelA">취소</button>':''}</div></div>
  <p class="note">부서 · 팀 · 직급 · 직책 · 입사일은 평가서와 대상자 관리에 그대로 쓰입니다. ID는 영문 소문자 · 숫자 · . _ - 로 2 ~ 30자입니다. 만든 ID와 초기 비밀번호를 본인에게 전달하고, 첫 로그인 후 상단 ‘비밀번호 변경’으로 바꾸도록 안내해 주세요.</p></form>
  <div class="panel"><div class="tblhead"><h2>계정 ${us.length}개</h2></div>${us.length?`<div class="scroll"><table class="stack"><thead><tr><th>이름</th><th>로그인 ID</th><th>부서 · 팀</th><th>직급</th><th>직책</th><th>입사일</th><th>상태</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.loginId||'')}</td><td>${u.dept?esc(u.dept+' '+(u.team||'')):'-'}</td><td>${esc(u.pos||'-')}</td><td>${esc(u.type||'-')}</td><td>${fmtD(u.hired)}</td><td>${u.disabled?'사용 중지':'사용 중'}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="editA" data-id="${esc(u.id)}">정보 수정</button> ${u.id===me?'<span class="lab">현재 로그인한 계정</span>':`<button class="btn ghost sm" data-act="resetPw" data-id="${esc(u.id)}">비밀번호 재설정</button> <button class="btn ghost sm" data-act="togAcct" data-id="${esc(u.id)}">${u.disabled?'다시 사용':'사용 중지'}</button> <button class="btn ghost sm warn-t" data-act="delAcct" data-id="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">아직 만든 계정이 없습니다.</p>'}
@@ -501,12 +501,12 @@ async function saveAcct(){const name=af.name.trim(),p=profOf(),uid=af.uid;if(!na
 async function createAcct(){const id=af.id.trim().toLowerCase(),name=af.name.trim(),pw=af.pw,p=profOf();
  if(!/^[a-z0-9._-]{2,30}$/.test(id))return toast('ID는 영문 소문자, 숫자, . _ - 로 2 ~ 30자여야 합니다.');
  if(!p)return toast('입사일은 20250224처럼 숫자 8자리로 입력해 주세요.');
- if(!name)return toast('이름을 입력해 주세요.');if(pw.length<8)return toast('초기 비밀번호는 8자 이상이어야 합니다.');
+ if(!name)return toast('이름을 입력해 주세요.');if(!pwOk(pw))return toast('초기 비밀번호는 8자 이상 · 영문 소문자와 숫자 포함이어야 합니다.');
  busy=true;render();
  // 별도 앱 인스턴스로 만들어야 관리자 로그인이 새 계정으로 바뀌지 않는다
  const sec=firebase.apps.find(x=>x.name==='acct')||firebase.initializeApp(FB_CONFIG,'acct');
  try{const c=await sec.auth().createUserWithEmailAndPassword(toEmail(id),pw);await db.doc('users/'+c.user.uid).set({name,loginId:id,...p});await sec.auth().signOut();af=AF0();toast(`${name} 님 계정을 만들었습니다. (ID: ${id})`)}
- catch(er){toast(er.code==='auth/email-already-in-use'?'이미 있는 ID입니다.':er.code==='auth/weak-password'?'비밀번호가 너무 약합니다.':errMsg(er))}
+ catch(er){toast(er.code==='auth/email-already-in-use'?'이미 있는 ID입니다.':PW_ERR(er.code)?'비밀번호는 8자 이상 · 영문 소문자와 숫자 포함이어야 합니다.':errMsg(er))}
  busy=false;render()}
 function pickBox(k,id){return id?`<div class="picked"><span>${esc(nm(id))}</span><button type="button" data-act="unpick" data-k="${k}" aria-label="선택 해제">✕</button></div>`:`<div class="pick"><input type="search" data-search="${k}" placeholder="이름으로 검색" autocomplete="off"><div class="hits" id="hits-${k}"></div></div>`}
 // 대상자의 부서 · 팀 · 직급 · 직책 · 입사일은 계정 관리 정보를 쓴다 (예전 계정은 대상자 목록 값)
@@ -577,7 +577,7 @@ async function setRoster(list,msg){busy=true;try{await db.doc('config/main').upd
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
  const a=b.dataset.act,id=b.dataset.id;
  if(a==='logout'){await firebase.auth().signOut();location.reload()}
- else if(a==='pw'){$('#mbody').innerHTML=`<form id="pwForm"><h2 style="font-size:22px">비밀번호 변경</h2><div class="fld"><label for="np1">새 비밀번호 (8자 이상)</label><input id="np1" type="password" autocomplete="new-password" required></div><div class="fld"><label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn">변경</button></div></form>`;$('#modal').hidden=false;$('#np1').focus()}
+ else if(a==='pw'){$('#mbody').innerHTML=`<form id="pwForm"><h2 style="font-size:22px">비밀번호 변경</h2><div class="fld"><label for="np1">새 비밀번호 (8자 이상 · 영문 소문자와 숫자 포함)</label><input id="np1" type="password" autocomplete="new-password" required></div><div class="fld"><label for="np2">새 비밀번호 확인</label><input id="np2" type="password" autocomplete="new-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn">변경</button></div></form>`;$('#modal').hidden=false;$('#np1').focus()}
  else if(a==='delAcct'){const u=(allUsers||[]).find(x=>x.id===id);if(!u||id===me)return;const inR=roster().some(r=>r.id===id);
   $('#mbody').innerHTML=`<form id="delForm" data-id="${esc(id)}"><h2 style="font-size:22px">계정을 삭제할까요?</h2><p><b>${esc(u.name)}</b> (${esc(u.loginId||'')}) 계정을 삭제합니다. 삭제하면 되돌릴 수 없고, 이 ID로는 더 이상 로그인할 수 없습니다.${inR?' 평가 대상자 목록에서도 빠집니다.':''} 이미 작성된 평가 기록은 지워지지 않습니다.</p><div class="fld"><label for="dpw">본인 확인을 위해 관리자 비밀번호를 입력해 주세요</label><input id="dpw" type="password" autocomplete="current-password" required></div><div class="bar" style="position:static;background:none"><button type="button" class="btn ghost" data-act="close">취소</button><button class="btn danger">계정 삭제</button></div></form>`;$('#modal').hidden=false;$('#dpw').focus()}
  else if(a==='eye'){showPw=!showPw;const i=$('#a-pw');i.type=showPw?'text':'password';b.setAttribute('aria-pressed',showPw);b.innerHTML=showPw?EYEOFF:EYE;i.focus()}
@@ -647,8 +647,11 @@ async function doLogin(){const id=$('#lid').value.trim().toLowerCase(),pw=$('#lp
  $('#loginForm button').disabled=true;
  try{await firebase.auth().signInWithEmailAndPassword(toEmail(id),pw)}
  catch(er){loginView(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email','auth/invalid-login-credentials'].includes(er.code)?'ID 또는 비밀번호가 맞지 않습니다.':er.code==='auth/too-many-requests'?'시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.':'로그인하지 못했습니다: '+er.code)}}
-async function changePw(){const p=$('#np1').value,q=$('#np2').value;if(p.length<8)return toast('비밀번호는 8자 이상이어야 합니다.');if(p!==q)return toast('두 비밀번호가 다릅니다.');
- try{await firebase.auth().currentUser.updatePassword(p);closeModal();toast('비밀번호를 바꿨습니다.')}catch(er){toast(er.code==='auth/requires-recent-login'?'로그아웃 후 다시 로그인한 다음 바꿔 주세요.':'바꾸지 못했습니다: '+er.code)}}
+// Firebase 콘솔 비밀번호 정책과 같은 기준 (8자 이상 · 영문 소문자 · 숫자)
+const pwOk=p=>p.length>=8&&/[a-z]/.test(p)&&/[0-9]/.test(p);
+const PW_ERR=c=>/weak-password|password-does-not-meet-requirements/.test(c||'');
+async function changePw(){const p=$('#np1').value,q=$('#np2').value;if(!pwOk(p))return toast('비밀번호는 8자 이상 · 영문 소문자와 숫자 포함이어야 합니다.');if(p!==q)return toast('두 비밀번호가 다릅니다.');
+ try{await firebase.auth().currentUser.updatePassword(p);closeModal();toast('비밀번호를 바꿨습니다.')}catch(er){toast(er.code==='auth/requires-recent-login'?'로그아웃 후 다시 로그인한 다음 바꿔 주세요.':PW_ERR(er.code)?'비밀번호는 8자 이상 · 영문 소문자와 숫자 포함이어야 합니다.':'바꾸지 못했습니다: '+er.code)}}
 // 계정 삭제: 관리자 비밀번호로 다시 인증한 직후에만 허용 (규칙도 최근 5분 내 인증을 확인)
 async function delAcct(id){const pw=$('#dpw').value,btn=$('#delForm .danger'),cu=firebase.auth().currentUser;if(!pw||!cu)return;btn.disabled=true;
  try{await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email,pw));await cu.getIdToken(true)}
