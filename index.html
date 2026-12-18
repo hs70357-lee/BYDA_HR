@@ -699,7 +699,7 @@ else{firebase.initializeApp(FB_CONFIG);var started=false;
 
 async function start(u){
  document.body.classList.remove('auth');db=firebase.firestore();user=makeUser();me=u.uid;const email=u.email.toLowerCase();
- admin=(await db.doc('admins/'+email).get()).exists;
+ admin=(await db.doc('admins/'+me).get()).exists;
  let prof=null;try{const s=await db.doc('users/'+me).get();prof=s.exists?s.data():null}catch{}
  if(!admin&&(!prof||prof.disabled)){started=false;db=null;loginMsg='사용이 중지되었거나 등록되지 않은 계정입니다. 경영관리팀 이한솔 대리에게 문의해 주세요.';return firebase.auth().signOut()}
  if(admin&&!prof){prof={name:'관리자',loginId:email.split('@')[0]};await db.doc('users/'+me).set(prof)}
